@@ -1,0 +1,1460 @@
+{
+  "version": 1,
+  "kinds": {
+    "metric": {
+      "label": "监控组件",
+      "data": "telemetry"
+    },
+    "clock": {
+      "label": "时钟",
+      "data": "local-clock"
+    },
+    "media": {
+      "label": "媒体控制",
+      "data": "media-session"
+    },
+    "volume": {
+      "label": "音量",
+      "data": "audio-endpoint"
+    },
+    "action": {
+      "label": "操作按钮",
+      "data": "none"
+    },
+    "text": {
+      "label": "文字卡片",
+      "data": "local-text"
+    },
+    "system": {
+      "label": "复合监控",
+      "data": "telemetry"
+    },
+    "launcher": {
+      "label": "应用启动器",
+      "data": "none"
+    },
+    "connection": {
+      "label": "电脑连接",
+      "data": "connection"
+    },
+    "timer": {
+      "label": "专注计时",
+      "data": "local-timer"
+    },
+    "pet": {
+      "label": "桌面伙伴",
+      "data": "none"
+    },
+    "calendar": {
+      "label": "日历",
+      "data": "local-clock"
+    },
+    "countdown": {
+      "label": "日期倒数",
+      "data": "local-clock"
+    },
+    "dpad": {
+      "label": "方向控制",
+      "data": "none"
+    },
+    "image": {
+      "label": "图片",
+      "data": "none"
+    }
+  },
+  "layouts": {
+    "metric.reading": {
+      "kind": "metric",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "1x1",
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "metric.trend": {
+      "kind": "metric",
+      "minWidth": 80,
+      "minHeight": 72,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "metric.gauge": {
+      "kind": "metric",
+      "minWidth": 96,
+      "minHeight": 96,
+      "recommendedSizes": [
+        "2x2",
+        "3x3",
+        "4x4"
+      ]
+    },
+    "clock.editorial": {
+      "kind": "clock",
+      "minWidth": 132,
+      "minHeight": 88,
+      "recommendedSizes": [
+        "2x1",
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x3",
+        "3x4",
+        "1x2"
+      ]
+    },
+    "clock.digits": {
+      "kind": "clock",
+      "minWidth": 80,
+      "minHeight": 120,
+      "recommendedSizes": [
+        "2x2",
+        "2x4",
+        "4x2",
+        "4x4"
+      ]
+    },
+    "clock.dial": {
+      "kind": "clock",
+      "minWidth": 96,
+      "minHeight": 96,
+      "recommendedSizes": [
+        "2x2",
+        "3x3",
+        "4x4"
+      ]
+    },
+    "media.transport": {
+      "kind": "media",
+      "minWidth": 152,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x1",
+        "1x4",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "media.panel": {
+      "kind": "media",
+      "minWidth": 100,
+      "minHeight": 100,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x3",
+        "3x4"
+      ]
+    },
+    "media.primary": {
+      "kind": "media",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "2x4",
+        "4x2"
+      ]
+    },
+    "volume.panel": {
+      "kind": "volume",
+      "minWidth": 100,
+      "minHeight": 100,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "3x3"
+      ]
+    },
+    "volume.transport": {
+      "kind": "volume",
+      "minWidth": 152,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x1",
+        "1x4",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "volume.column": {
+      "kind": "volume",
+      "minWidth": 48,
+      "minHeight": 152,
+      "recommendedSizes": [
+        "1x4",
+        "2x2",
+        "2x4",
+        "4x2",
+        "4x1"
+      ]
+    },
+    "action.tile": {
+      "kind": "action",
+      "minWidth": 72,
+      "minHeight": 88,
+      "recommendedSizes": [
+        "1x2",
+        "2x1",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "action.capsule": {
+      "kind": "action",
+      "minWidth": 104,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "action.icon": {
+      "kind": "action",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "1x2",
+        "2x1",
+        "2x2"
+      ]
+    },
+    "text.note": {
+      "kind": "text",
+      "minWidth": 96,
+      "minHeight": 96,
+      "recommendedSizes": [
+        "2x2",
+        "3x3",
+        "4x2",
+        "2x4",
+        "4x4"
+      ]
+    },
+    "text.heading": {
+      "kind": "text",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "text.label": {
+      "kind": "text",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "3x2",
+        "2x3",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "media.poster": {
+      "kind": "media",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "4x2",
+        "2x4",
+        "2x2",
+        "2x1",
+        "1x2"
+      ]
+    },
+    "media.vinyl": {
+      "kind": "media",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "2x1",
+        "1x2"
+      ]
+    },
+    "media.editorial": {
+      "kind": "media",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "4x2",
+        "2x4",
+        "2x2",
+        "2x1",
+        "1x2"
+      ]
+    },
+    "metric.spark": {
+      "kind": "metric",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "metric.led": {
+      "kind": "metric",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "system.split": {
+      "kind": "system",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x4"
+      ]
+    },
+    "system.quad": {
+      "kind": "system",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "4x4",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "system.stack": {
+      "kind": "system",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x4"
+      ]
+    },
+    "action.deck": {
+      "kind": "action",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "action.keys": {
+      "kind": "action",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "action.list": {
+      "kind": "action",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x4",
+        "4x2",
+        "2x2"
+      ]
+    },
+    "launcher.grid": {
+      "kind": "launcher",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "launcher.dock": {
+      "kind": "launcher",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "4x1",
+        "1x4",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "launcher.list": {
+      "kind": "launcher",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x4",
+        "4x2",
+        "2x2"
+      ]
+    },
+    "clock.world": {
+      "kind": "clock",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "4x2",
+        "2x4",
+        "2x2"
+      ]
+    },
+    "text.checklist": {
+      "kind": "text",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x4"
+      ]
+    },
+    "text.terminal": {
+      "kind": "text",
+      "minWidth": 96,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "4x2",
+        "2x4",
+        "2x2",
+        "4x4"
+      ]
+    },
+    "connection.card": {
+      "kind": "connection",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "connection.minimal": {
+      "kind": "connection",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "connection.detail": {
+      "kind": "connection",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "timer.capsule": {
+      "kind": "timer",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "timer.digital": {
+      "kind": "timer",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x1",
+        "1x2",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "timer.ring": {
+      "kind": "timer",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "2x1",
+        "1x2"
+      ]
+    },
+    "volume.mute": {
+      "kind": "volume",
+      "minWidth": 48,
+      "minHeight": 48,
+      "recommendedSizes": [
+        "1x2",
+        "2x1",
+        "2x2",
+        "4x2",
+        "2x4"
+      ]
+    },
+    "pet-companion": {
+      "kind": "pet",
+      "minWidth": 96,
+      "minHeight": 104,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x4"
+      ]
+    },
+    "pet-stage": {
+      "kind": "pet",
+      "minWidth": 96,
+      "minHeight": 104,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x4"
+      ]
+    },
+    "calendar.month": {
+      "kind": "calendar",
+      "minWidth": 260,
+      "minHeight": 260,
+      "recommendedSizes": [
+        "3x3",
+        "3x4",
+        "4x3",
+        "4x4"
+      ]
+    },
+    "calendar.agenda": {
+      "kind": "calendar",
+      "minWidth": 260,
+      "minHeight": 260,
+      "recommendedSizes": [
+        "3x3",
+        "3x4",
+        "4x3",
+        "4x4"
+      ]
+    },
+    "countdown.days": {
+      "kind": "countdown",
+      "minWidth": 180,
+      "minHeight": 180,
+      "recommendedSizes": [
+        "2x2",
+        "2x3",
+        "3x2",
+        "3x3",
+        "3x4",
+        "4x3",
+        "4x4"
+      ]
+    },
+    "countdown.weeks": {
+      "kind": "countdown",
+      "minWidth": 180,
+      "minHeight": 180,
+      "recommendedSizes": [
+        "2x2",
+        "2x3",
+        "3x2",
+        "3x3",
+        "3x4",
+        "4x3",
+        "4x4"
+      ]
+    },
+    "dpad.cross": {
+      "kind": "dpad",
+      "minWidth": 260,
+      "minHeight": 260,
+      "recommendedSizes": [
+        "3x3",
+        "3x4",
+        "4x3",
+        "4x4"
+      ]
+    },
+    "dpad.round": {
+      "kind": "dpad",
+      "minWidth": 260,
+      "minHeight": 260,
+      "recommendedSizes": [
+        "3x3",
+        "3x4",
+        "4x3",
+        "4x4"
+      ]
+    },
+    "image.picture": {
+      "kind": "image",
+      "minWidth": 64,
+      "minHeight": 64,
+      "recommendedSizes": [
+        "2x2",
+        "4x2",
+        "2x4",
+        "4x4",
+        "1x1",
+        "4x3",
+        "3x4"
+      ]
+    }
+  },
+  "styles": [
+    {
+      "id": "metric-value",
+      "kind": "metric",
+      "title": "数值卡片",
+      "description": "突出读数，适合紧凑排布",
+      "size": "2x2",
+      "options": {},
+      "layout": "metric.reading"
+    },
+    {
+      "id": "metric-edge",
+      "kind": "metric",
+      "title": "边缘趋势",
+      "description": "读数在上，趋势贴近底边",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "chartHeight": 30,
+        "verticalAlign": "top"
+      },
+      "presentation": "history",
+      "layout": "metric.trend"
+    },
+    {
+      "id": "metric-ring",
+      "kind": "metric",
+      "title": "圆环仪表",
+      "description": "以环形刻度呈现百分比",
+      "size": "2x2",
+      "options": {
+        "showIcon": false
+      },
+      "presentation": "ring",
+      "layout": "metric.gauge"
+    },
+    {
+      "id": "clock-editorial",
+      "kind": "clock",
+      "title": "简约时钟",
+      "description": "大号时间与日期分层显示",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "showWeekday": true,
+        "fontWeight": 300,
+        "surface": "bare"
+      },
+      "clockFormat": "dateTime",
+      "layout": "clock.editorial"
+    },
+    {
+      "id": "clock-stack",
+      "align": "center",
+      "kind": "clock",
+      "title": "堆叠时钟",
+      "description": "小时与分钟上下排列",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "fontWeight": 300
+      },
+      "clockFormat": "time",
+      "layout": "clock.digits"
+    },
+    {
+      "id": "clock-dial",
+      "align": "center",
+      "kind": "clock",
+      "title": "指针时钟",
+      "description": "表盘与数字时间组合",
+      "size": "3x3",
+      "options": {
+        "showIcon": false
+      },
+      "clockFormat": "time",
+      "layout": "clock.dial"
+    },
+    {
+      "id": "media-transport",
+      "kind": "media",
+      "title": "紧凑播放器",
+      "description": "三个控制键横向排列",
+      "size": "4x2",
+      "options": {
+        "controlLayout": "row",
+        "buttonShape": "pill"
+      },
+      "layout": "media.transport"
+    },
+    {
+      "id": "media-split",
+      "kind": "media",
+      "title": "分区播放器",
+      "description": "突出播放键，切歌键独立分区",
+      "size": "4x2",
+      "options": {
+        "controlLayout": "stack",
+        "showControlLabels": true
+      },
+      "layout": "media.panel"
+    },
+    {
+      "id": "media-focus",
+      "kind": "media",
+      "title": "极简播放器",
+      "description": "单个大号播放按钮",
+      "size": "2x2",
+      "options": {
+        "mediaButtons": "play",
+        "showIcon": false,
+        "buttonShape": "pill"
+      },
+      "layout": "media.primary"
+    },
+    {
+      "id": "volume-rocker",
+      "kind": "volume",
+      "title": "音量面板",
+      "description": "音量调节与静音分区",
+      "size": "2x2",
+      "options": {
+        "controlLayout": "stack",
+        "showControlLabels": true
+      },
+      "layout": "volume.panel"
+    },
+    {
+      "id": "volume-strip",
+      "kind": "volume",
+      "title": "音量控制条",
+      "description": "三个按键横向排列",
+      "size": "4x1",
+      "options": {
+        "controlLayout": "row",
+        "buttonShape": "pill",
+        "volumeStyle": "slider"
+      },
+      "layout": "volume.transport"
+    },
+    {
+      "id": "volume-column",
+      "kind": "volume",
+      "title": "纵向音量条",
+      "description": "音量调节键纵向排列",
+      "size": "2x4",
+      "options": {
+        "controlLayout": "stack",
+        "buttonShape": "rounded",
+        "volumeStyle": "slider"
+      },
+      "layout": "volume.column"
+    },
+    {
+      "id": "action-tile",
+      "align": "center",
+      "kind": "action",
+      "title": "图标按钮",
+      "description": "图标与名称上下排列",
+      "size": "2x2",
+      "options": {},
+      "layout": "action.tile"
+    },
+    {
+      "id": "action-capsule",
+      "kind": "action",
+      "title": "横向按钮",
+      "description": "图标在前，文字在后",
+      "size": "2x1",
+      "options": {
+        "cornerRadius": 32
+      },
+      "layout": "action.capsule"
+    },
+    {
+      "id": "action-icon",
+      "align": "center",
+      "kind": "action",
+      "title": "纯图标按钮",
+      "description": "以图标为主，名称供无障碍读取",
+      "size": "1x2",
+      "options": {
+        "buttonShape": "pill"
+      },
+      "layout": "action.icon"
+    },
+    {
+      "id": "text-note",
+      "kind": "text",
+      "title": "便笺",
+      "description": "适合多行文字和说明",
+      "size": "3x3",
+      "options": {
+        "verticalAlign": "top",
+        "textOverflow": "scroll"
+      },
+      "layout": "text.note"
+    },
+    {
+      "id": "text-heading",
+      "kind": "text",
+      "title": "大字标题",
+      "description": "突出短句，弱化辅助信息",
+      "size": "4x2",
+      "options": {
+        "textStyle": "heading",
+        "showIcon": false,
+        "fontWeight": 600,
+        "surface": "bare"
+      },
+      "layout": "text.heading"
+    },
+    {
+      "id": "text-label",
+      "kind": "text",
+      "title": "等宽信息",
+      "description": "适合数据、编号和提示",
+      "size": "3x2",
+      "options": {
+        "textStyle": "mono",
+        "showIcon": false,
+        "fontFamily": "mono",
+        "surface": "outline"
+      },
+      "layout": "text.label"
+    },
+    {
+      "id": "media-poster",
+      "kind": "media",
+      "title": "封面海报",
+      "description": "封面与曲目信息共同构图",
+      "size": "4x2",
+      "options": {
+        "backgroundColor": "#27222e",
+        "textColor": "#f4e9f0",
+        "mutedColor": "#d1bdcd",
+        "accentColor": "#edcfdf",
+        "showIcon": false,
+        "buttonShape": "pill"
+      },
+      "layout": "media.poster"
+    },
+    {
+      "id": "media-vinyl",
+      "kind": "media",
+      "title": "唱片机",
+      "description": "唱片、曲名与独立控制区",
+      "size": "2x2",
+      "options": {
+        "backgroundColor": "#242a28",
+        "textColor": "#eef3ec",
+        "mutedColor": "#aab8ad",
+        "accentColor": "#bcd1c0",
+        "showIcon": false,
+        "buttonShape": "pill"
+      },
+      "layout": "media.vinyl"
+    },
+    {
+      "id": "media-editorial",
+      "kind": "media",
+      "title": "编辑排印播放器",
+      "description": "大字曲名与袖珍封面",
+      "size": "4x2",
+      "options": {
+        "backgroundColor": "#d9d3c4",
+        "textColor": "#292c2d",
+        "mutedColor": "#6c6a60",
+        "accentColor": "#354039",
+        "showIcon": false,
+        "fontFamily": "serif",
+        "buttonShape": "pill"
+      },
+      "layout": "media.editorial"
+    },
+    {
+      "id": "metric-spark",
+      "kind": "metric",
+      "title": "边缘波形",
+      "description": "读数与贴底趋势",
+      "size": "2x2",
+      "options": {
+        "chartGrid": false,
+        "chartFill": 9,
+        "showIcon": false
+      },
+      "layout": "metric.spark",
+      "presentation": "history"
+    },
+    {
+      "id": "metric-led",
+      "kind": "metric",
+      "title": "分段仪表",
+      "description": "连续刻度表达占比",
+      "size": "2x1",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "metric.led",
+      "presentation": "bar"
+    },
+    {
+      "id": "system-split",
+      "kind": "system",
+      "title": "双项总览",
+      "description": "两个重点指标纵向对齐",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "metricFields": [
+          "networkIn",
+          "disk"
+        ]
+      },
+      "layout": "system.split"
+    },
+    {
+      "id": "system-quad",
+      "kind": "system",
+      "title": "四项矩阵",
+      "description": "统一汇总四类数据",
+      "size": "4x2",
+      "options": {
+        "showIcon": false,
+        "metricFields": [
+          "cpu",
+          "memory",
+          "disk",
+          "networkIn"
+        ]
+      },
+      "layout": "system.quad"
+    },
+    {
+      "id": "system-stack",
+      "kind": "system",
+      "title": "仪表清单",
+      "description": "指标与读数逐行对照",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "metricFields": [
+          "networkIn",
+          "disk"
+        ]
+      },
+      "layout": "system.stack"
+    },
+    {
+      "id": "action-deck",
+      "kind": "action",
+      "title": "触控键组",
+      "description": "逐键设置图标、名称与动作",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "showKeyLabels": true
+      },
+      "layout": "action.deck"
+    },
+    {
+      "id": "action-keys",
+      "kind": "action",
+      "title": "纯图标键组",
+      "description": "熟悉后只保留图标",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "showKeyLabels": false
+      },
+      "layout": "action.keys"
+    },
+    {
+      "id": "action-list",
+      "kind": "action",
+      "title": "命令清单",
+      "description": "横向按键与动作名称",
+      "size": "2x4",
+      "options": {
+        "showIcon": false,
+        "showKeyLabels": true
+      },
+      "layout": "action.list"
+    },
+    {
+      "id": "launch-grid",
+      "kind": "launcher",
+      "title": "应用四宫格",
+      "description": "四个应用的独立启动位置",
+      "size": "2x2",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "launcher.grid"
+    },
+    {
+      "id": "launch-dock",
+      "kind": "launcher",
+      "title": "应用坞",
+      "description": "图标与应用名称横排",
+      "size": "4x1",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "launcher.dock"
+    },
+    {
+      "id": "launch-list",
+      "kind": "launcher",
+      "title": "应用清单",
+      "description": "应用图标与名称逐项排列",
+      "size": "2x4",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "launcher.list"
+    },
+    {
+      "id": "clock-world",
+      "kind": "clock",
+      "title": "双城对照",
+      "description": "两个时区共享主次层级",
+      "size": "4x2",
+      "options": {
+        "showIcon": false,
+        "clockShowDate": true
+      },
+      "layout": "clock.world"
+    },
+    {
+      "id": "text-checklist",
+      "kind": "text",
+      "title": "待办清单",
+      "description": "可勾选的独立事项",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "backgroundColor": "#dfd5bb",
+        "textColor": "#343832",
+        "mutedColor": "#6a6a59"
+      },
+      "layout": "text.checklist"
+    },
+    {
+      "id": "text-terminal",
+      "kind": "text",
+      "title": "终端便笺",
+      "description": "等宽排印与多行信息",
+      "size": "4x2",
+      "options": {
+        "showIcon": false,
+        "fontFamily": "mono",
+        "backgroundColor": "#1c2623",
+        "textColor": "#bcd9bc",
+        "mutedColor": "#9cb29f"
+      },
+      "layout": "text.terminal"
+    },
+    {
+      "id": "connection-card",
+      "kind": "connection",
+      "title": "连接卡",
+      "description": "电脑名与当前通路",
+      "size": "2x1",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "connection.card"
+    },
+    {
+      "id": "connection-minimal",
+      "kind": "connection",
+      "title": "无底状态",
+      "description": "连接信息自然融入画布",
+      "size": "2x1",
+      "options": {
+        "showIcon": false,
+        "surface": "bare"
+      },
+      "layout": "connection.minimal"
+    },
+    {
+      "id": "connection-detail",
+      "kind": "connection",
+      "title": "连接详情卡",
+      "description": "状态、通路与延迟",
+      "size": "2x2",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "connection.detail"
+    },
+    {
+      "id": "timer-capsule",
+      "kind": "timer",
+      "title": "计时胶囊",
+      "description": "时间与启停并排",
+      "size": "2x1",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "timer.capsule"
+    },
+    {
+      "id": "timer-digital",
+      "kind": "timer",
+      "title": "无底计时",
+      "description": "数字自然融入画布",
+      "size": "2x1",
+      "options": {
+        "showIcon": false,
+        "surface": "bare"
+      },
+      "layout": "timer.digital"
+    },
+    {
+      "id": "timer-ring",
+      "kind": "timer",
+      "title": "专注焦点",
+      "description": "强调当前倒计时",
+      "size": "2x2",
+      "options": {
+        "showIcon": false
+      },
+      "layout": "timer.ring"
+    },
+    {
+      "id": "volume-mute",
+      "kind": "volume",
+      "title": "静音控制",
+      "description": "突出静音与当前音量",
+      "size": "1x2",
+      "options": {
+        "showIcon": false,
+        "volumeStyle": "slider"
+      },
+      "layout": "volume.mute"
+    },
+    {
+      "id": "pet-companion",
+      "kind": "pet",
+      "layout": "pet-companion",
+      "title": "自由伙伴",
+      "description": "透明背景中的互动伙伴",
+      "size": "2x2",
+      "options": {
+        "surface": "bare",
+        "showIcon": false
+      }
+    },
+    {
+      "id": "pet-stage",
+      "kind": "pet",
+      "layout": "pet-stage",
+      "title": "伙伴小屋",
+      "description": "带底卡和名字的互动伙伴",
+      "size": "4x2",
+      "options": {
+        "surface": "filled",
+        "showIcon": false
+      }
+    },
+    {
+      "id": "calendar-month",
+      "kind": "calendar",
+      "layout": "calendar.month",
+      "title": "月历",
+      "description": "查看月份、星期与今天的位置。",
+      "size": "3x3",
+      "options": {
+        "showIcon": false
+      }
+    },
+    {
+      "id": "calendar-agenda",
+      "kind": "calendar",
+      "layout": "calendar.agenda",
+      "title": "日期月历",
+      "description": "突出今天的日期，并保留完整月历。",
+      "size": "3x3",
+      "options": {
+        "showIcon": false
+      }
+    },
+    {
+      "id": "countdown-days",
+      "kind": "countdown",
+      "layout": "countdown.days",
+      "title": "日期倒数",
+      "description": "以天数显示目标日期或纪念日。",
+      "size": "2x2",
+      "options": {
+        "showIcon": false
+      }
+    },
+    {
+      "id": "countdown-weeks",
+      "kind": "countdown",
+      "layout": "countdown.weeks",
+      "title": "周数倒数",
+      "description": "以周数与剩余天数规划较长的等待。",
+      "size": "2x2",
+      "options": {
+        "showIcon": false
+      }
+    },
+    {
+      "id": "dpad-cross",
+      "kind": "dpad",
+      "layout": "dpad.cross",
+      "title": "十字方向键",
+      "description": "使用方向键与确认键操控电脑。",
+      "size": "3x3",
+      "options": {
+        "showIcon": false,
+        "actionKeys": [
+          {
+            "id": "up",
+            "title": "向上",
+            "icon": "up",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "up"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "left",
+            "title": "向左",
+            "icon": "left",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "left"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "confirm",
+            "title": "确认",
+            "icon": "play",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "enter"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "right",
+            "title": "向右",
+            "icon": "right",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "right"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "down",
+            "title": "向下",
+            "icon": "down",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "down"
+                },
+                "delay": 0
+              }
+            ]
+          }
+        ],
+        "showKeyLabels": false
+      }
+    },
+    {
+      "id": "dpad-round",
+      "kind": "dpad",
+      "layout": "dpad.round",
+      "title": "圆形方向键",
+      "description": "圆形按键布局，五个操作均可自定义。",
+      "size": "3x3",
+      "options": {
+        "showIcon": false,
+        "actionKeys": [
+          {
+            "id": "up",
+            "title": "向上",
+            "icon": "up",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "up"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "left",
+            "title": "向左",
+            "icon": "left",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "left"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "confirm",
+            "title": "确认",
+            "icon": "play",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "enter"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "right",
+            "title": "向右",
+            "icon": "right",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "right"
+                },
+                "delay": 0
+              }
+            ]
+          },
+          {
+            "id": "down",
+            "title": "向下",
+            "icon": "down",
+            "activation": "tap",
+            "confirm": false,
+            "steps": [
+              {
+                "command": {
+                  "type": "key",
+                  "key": "down"
+                },
+                "delay": 0
+              }
+            ]
+          }
+        ],
+        "showKeyLabels": false,
+        "buttonShape": "pill"
+      }
+    },
+    {
+      "id": "image-picture",
+      "kind": "image",
+      "layout": "image.picture",
+      "title": "图片画框",
+      "description": "展示照片、插画或 GIF 动画，可调整位置与缩放",
+      "size": "2x2",
+      "options": {
+        "showIcon": false,
+        "padding": 4,
+        "imageFit": "cover"
+      }
+    }
+  ]
+}

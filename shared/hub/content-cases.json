@@ -1,0 +1,15 @@
+{
+ "controls":[
+  {"width":160,"height":80,"padding":12,"title":true,"titleHeight":16,"caption":true,"expected":{"inset":12,"width":136,"height":56,"header":0,"footer":0}},
+  {"width":160,"height":120,"padding":12,"title":true,"titleHeight":16,"caption":true,"expected":{"inset":12,"width":136,"height":50,"header":16,"footer":21}},
+  {"width":96,"height":48,"padding":12,"title":true,"titleHeight":16,"caption":true,"expected":{"inset":0,"width":96,"height":48,"header":0,"footer":0}},
+  {"width":200,"height":240,"padding":18,"title":true,"titleHeight":24,"caption":true,"expected":{"inset":18,"width":164,"height":139,"header":24,"footer":32}}
+ ],
+ "clocks":[
+  {"width":320,"height":80,"scale":1,"variant":"clock-stack","date":true,"expected":{"stacked":false,"world":0,"date":20,"number":54}},
+  {"width":120,"height":220,"scale":1,"variant":"clock-stack","date":true,"expected":{"stacked":true,"world":0,"date":30,"number":184}},
+  {"width":160,"height":70,"scale":1,"variant":"clock-world","date":true,"expected":{"stacked":false,"world":70,"date":0,"number":70,"beside":true}},
+  {"width":160,"height":100,"scale":1,"variant":"clock-world","date":true,"expected":{"stacked":false,"world":69.0,"date":25.0,"number":69.0,"beside":true}},
+  {"width":160,"height":160,"scale":1,"variant":"clock-world","date":true,"expected":{"stacked":false,"world":58.0,"date":30,"number":58.0,"beside":false}}
+ ]
+}

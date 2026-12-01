@@ -1,4 +1,3 @@
-// Production desktop assets with a simulated Tauri bridge; no native actions.
 import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { resolve, extname, sep, dirname } from 'node:path';
@@ -7,13 +6,34 @@ import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 import QRCode from 'qrcode';
 import { verifyDesktopConnections } from './verify-desktop-connections.mjs';
+import {verifyHubWorkspace} from "./verify-hub-workspace.mjs";
+import {verifyHubBorders} from "./verify-hub-borders.mjs";
+import {verifyHubIndependent} from "./verify-hub-independent.mjs";
+import {verifyHubDesign} from "./verify-hub-design.mjs";
+import {verifyHubUtilities} from "./verify-hub-utilities.mjs";
+import {verifyHubHeadings} from "./verify-hub-headings.mjs";
+import {verifyHubAudit} from "./verify-hub-audit.mjs";
+import {verifyHubScroll} from "./verify-hub-scroll.mjs";
+import {verifyHubCommonScale} from "./verify-hub-common-scale.mjs";
+import {verifyHubChrome} from "./verify-hub-chrome.mjs";
+import {verifyHubManipulation} from "./verify-hub-manipulation.mjs";
+import {verifyHubDrag} from "./verify-hub-drag.mjs";
+import { verifyHubPet } from "./verify-hub-pet.mjs";
+import {verifyHubImages} from './verify-hub-images.mjs';
+import {verifyHubWorkflows} from './verify-hub-workflows.mjs';
+import { verifyHubManagement } from "./verify-hub-management.mjs";
+import { verifyHubShortcuts } from "./verify-hub-shortcuts.mjs";
+import { verifyDesktopHub, verifyHubPicker } from "./verify-desktop-hub.mjs";
+import { verifyHubWidgets } from "./verify-hub-widgets.mjs";
 import { verifyDesktopReceive } from './verify-desktop-receive.mjs';
 
 const root = resolve('tauri-dist/desktop-ui');
+const desktopConfig = JSON.parse(await readFile('src-tauri/tauri.conf.json', 'utf8'));
 const output = resolve(process.argv.find(arg => arg.startsWith('--output='))?.slice('--output='.length) || `artifacts/desktop-ui-${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`);
 await mkdir(dirname(output), { recursive: true });
 await mkdir(output);
 const server = createServer(async (request, response) => {
+  response.setHeader('Content-Security-Policy', desktopConfig.app.security.csp);
   const path = resolve(root, '.' + (request.url === '/' ? '/index.html' : request.url.split('?')[0]));
   if (!path.startsWith(root + sep)) { response.writeHead(403).end(); return; }
   try {
@@ -32,10 +52,12 @@ for (const action of ['is-maximized', 'hide', 'toggle-maximize', 'start-dragging
   assert(capability.permissions.includes(`core:window:allow-${action}`));
 }
 try {
-  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', headless: true });
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome', headless: true, args: (config.app.windows[0].additionalBrowserArgs||'').split(/\s+/).filter(Boolean) });
   const context = await browser.newContext({ locale: "zh-CN", viewport: { width: 760, height: 760 } });
   await context.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { async writeText(text) { window.__clipboard = text; } } });
+    window.__hubLibrary=JSON.parse(localStorage.getItem('qa-hub-library')||'null');
+    window.__petAssets=JSON.parse(localStorage.getItem('qa-hub-assets')||'{}');
     window.__failState = true;
     window.__windowCalls = [];
     window.__maximized = false;
@@ -64,6 +86,55 @@ try {
     window.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
       async invoke(command, args) {
+        if(command==='pick_screen_color'){
+          window.__colorRequests=(window.__colorRequests||0)+1;
+          if(window.__colorMode==='error')throw new Error('sample failed');
+          if(window.__colorMode==='wait')return new Promise(resolve=>window.__finishColor=resolve);
+          return window.__screenColor??null;
+        }
+        if(command==='pet_asset_action'){
+          window.__petAssets ||= {};
+          if(args.action==='read'||args.action==='image-read'){
+            if(args.action==='read'&&window.__failPetRead)throw new Error('Companion read failed in test');
+            if(!window.__petAssets[args.id])throw new Error('missing asset');
+            return {source:window.__petAssets[args.id].source};
+          }
+          const raw=atob(args.source.split(',')[1]),bytes=Uint8Array.from(raw,ch=>ch.charCodeAt(0));
+          const digest=await crypto.subtle.digest('SHA-256',bytes);
+          const id=[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
+          const image=new Image();image.src=args.source;await image.decode();
+          const info={id,width:image.width,height:image.height,version:image.height*1536===image.width*2288?2:1,mime:args.source.split(';')[0].slice(5),size:bytes.length};
+          window.__petAssets[id]={...info,source:args.source};
+          return info;
+        }
+        if(command==='hub_resource_action'){
+          const r=args.request;(window.__hubResourceCalls ||= []).push(JSON.parse(JSON.stringify(r)));
+          if(r.action==='export-file'){window.__hubExport=r;return 'test.plumelink-hub.json';}
+          if(r.action==='devices')return [{id:'phone-a',name:'Xiaomi 15',ready:true,count:1},{id:'phone-b',name:'Xiaomi 12S Pro',ready:true,count:1}];
+          if(r.action==='request-catalog'){window.__hubImportDevice=r.device;return {id:'b'.repeat(16)};}
+          if(r.action==='catalog-status')return {plans:window.__hubLibrary.plans.map(p=>({id:p.id,name:p.name})),ready:!!window.__hubImportAssets,total:0,received:0,error:''};
+          if(r.action==='request-assets'){window.__hubImportAssets=r.plans;return {};}
+          if(r.action==='import-plans')return structuredClone(window.__hubLibrary.plans.filter(p=>window.__hubImportAssets.includes(p.id)));
+          if(r.action==='cancel')return {};
+          if(r.action==='storage-info'||r.action==='cleanup')return {images:{bytes:1024,count:1,reclaimableBytes:0,reclaimableCount:0},pets:{bytes:0,count:0,reclaimableBytes:0,reclaimableCount:0}};
+          throw Error('Unknown hub resource operation');
+        }
+        if(command==='hub_action'){
+          window.__hubLibrary ||= {version:1,revision:0,plans:[]};
+          if(args.action==='save'||args.action==='save-local'){
+            if(window.__failHubSave)throw new Error('HuB 方案无法保存');
+            if(args.revision!==window.__hubLibrary.revision)throw new Error('方案已在其它位置更新，请重新读取后再保存');
+            window.__hubCalls ||= [];window.__hubCalls.push(structuredClone(args));
+            const previous=window.__hubLibrary;window.__hubPublished ||= structuredClone(previous);let plans=structuredClone(args.plans);if(args.current){const replacement=plans.find(p=>p.id===args.current);plans=previous.plans.map(p=>p.id===args.current?replacement:p);if(!plans.some(p=>p.id===args.current))plans.push(replacement);}
+            window.__hubLibrary={version:1,revision:args.revision+1,plans,sync:{epoch:'a'.repeat(16),fullRevision:args.current?previous.sync?.fullRevision||0:args.revision+1,updated:args.current?[...new Set([...(previous.sync?.updated||[]),args.current])]:[]}};
+          }
+          if(args.action==='save'){
+            const published=window.__hubPublished;let plans=structuredClone(args.plans);
+            if(args.current){const replacement=plans.find(p=>p.id===args.current);plans=published.plans.map(p=>p.id===args.current?replacement:p);if(!plans.some(p=>p.id===args.current))plans.push(replacement);}
+            window.__hubPublished={version:1,revision:window.__hubLibrary.revision,plans,sync:{epoch:'a'.repeat(16),fullRevision:args.current?published.sync?.fullRevision||0:window.__hubLibrary.revision,updated:args.current?[...new Set([...(published.sync?.updated||[]),args.current])]:[]}};
+          }
+          return structuredClone(window.__hubLibrary);
+        }
         if (command === 'receive_action') {
           (window.__receiveCalls ||= []).push(structuredClone(args));
           if (args.action === 'open') {
@@ -147,6 +218,7 @@ try {
           if (args.action === 'list' && window.__holdAudioList) return new Promise(resolve => { window.__finishAudioList = () => resolve(value); });
           return value;
         } else if (command === 'application_action') {
+          if(args.action==='list'&&window.__failHubApplications)throw new Error('Shortcut query failed');
           window.__applications ||= [];
           (window.__applicationCalls ||= []).push(structuredClone(args));
           if (args.action === 'add' && window.__failApplicationAdd) throw new Error('Add failed in test');
@@ -185,7 +257,46 @@ try {
   await page.getByText('暂时无法读取电脑服务状态，正在自动重试…').waitFor();
   await page.getByRole('heading', { name: '等待手机配对', exact: true }).waitFor();
   await page.locator('.qr-card img').waitFor();
-  if (process.argv.includes('--receive-transfers')) {
+  if (process.argv.includes('--hub-picker')) {
+    checks.push(...await verifyHubPicker(page,output));
+  } else if (process.argv.includes('--hub-audit')) {
+    checks.push(...await verifyHubAudit(page,output));
+  } else if (process.argv.includes('--hub-headings')) {
+    checks.push(...await verifyHubHeadings(page,output));
+  } else if (process.argv.includes('--hub-utilities')) {
+    checks.push(...await verifyHubUtilities(page,output));
+  } else if (process.argv.includes('--hub-design')) {
+    checks.push(...await verifyHubDesign(page,output));
+  } else if (process.argv.includes('--hub-independent')) {
+    checks.push(...await verifyHubIndependent(page,output));
+  } else if (process.argv.includes('--hub-borders')) {
+    checks.push(...await verifyHubBorders(page));
+  } else if (process.argv.includes('--hub-workspace')) {
+    checks.push(...await verifyHubWorkspace(page, output));
+  } else if (process.argv.includes('--hub-scroll')) {
+    checks.push(...await verifyHubScroll(page, output));
+  } else if (process.argv.includes('--hub-common-scale')) {
+    checks.push(...await verifyHubCommonScale(page, output));
+  } else if (process.argv.includes('--hub-chrome')) {
+    checks.push(...await verifyHubChrome(page, output));
+  } else if (process.argv.includes('--hub-manipulation')) {
+    checks.push(...await verifyHubManipulation(page, output));
+  } else if (process.argv.includes('--hub-drag')) {
+    checks.push(...await verifyHubDrag(page, output));
+  } else if (process.argv.includes('--hub-workflows')) {
+    checks.push(...await verifyHubWorkflows(page, output));
+  } else if (process.argv.includes('--hub-images')) {
+    checks.push(...await verifyHubImages(page, output));
+  } else if (process.argv.includes('--hub-pet')) {
+    checks.push(...await verifyHubPet(page, output));
+  } else if (process.argv.includes('--hub-management')) {
+    checks.push(...await verifyHubManagement(page, output));
+  } else if (process.argv.includes('--hub-shortcuts')) {
+    checks.push(...await verifyHubShortcuts(page, output));
+  } else if (process.argv.includes('--hub')||process.argv.includes('--hub-widgets')) {
+    checks.push(...await verifyDesktopHub(page, output));
+    if(process.argv.includes('--hub-widgets'))checks.push(...await verifyHubWidgets(page,output));
+  } else if (process.argv.includes('--receive-transfers')) {
     checks.push(...await verifyDesktopReceive(page, output));
   } else if (process.argv.includes('--connection-states')) {
     checks.push(...await verifyDesktopConnections(page, output));
@@ -310,7 +421,6 @@ try {
   await page.getByText('保存失败测试', { exact: true }).waitFor();
   assert.equal(await page.getByText('保存失败测试', { exact: true }).evaluate(element => getComputedStyle(element.closest('.error')).borderLeftWidth), '0px');
   checks.push('error feedback has no accent border');
-  // Wait across two background polls: the failed edit and error must survive.
   await page.waitForTimeout(2200);
   assert.equal(await page.getByRole('textbox', { name: '设备名称' }).inputValue(), '书房平板');
   assert(await page.getByText('保存失败测试', { exact: true }).isVisible());
@@ -472,7 +582,6 @@ try {
   await page.getByRole('button', { name: '偏好设置', exact: true }).click();
   await page.locator('#pairing-interval').selectOption('15');
   await page.waitForFunction(() => window.__state.pairingIntervalMinutes === 15);
-  // Expanding details must not change the workspace width or scroll position.
   await page.setViewportSize({ width: 1200, height: 800 });
   await page.locator('[data-view=settings] > details[open] > summary').evaluateAll(items => items.forEach(item => item.click()));
   const beforeExpand = await page.locator('.topbar').boundingBox();
@@ -1042,13 +1151,12 @@ try {
       await page.setViewportSize({ width, height: 800 });
       await page.evaluate(() => {
         document.querySelectorAll('[data-view=settings] > .settings').forEach(section => section.open = true);
-        document.querySelector('.settings-subsection').open = true;
         document.querySelector('.usb-certificate').open = false;
       });
       const geometry = await page.evaluate(() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
         const network = rect('#network'), action = rect('.preference-field > button'), hint = rect('#network-help');
-        const subsection = document.querySelector('.settings-subsection');
+        const subsection = document.querySelector('#pc-shortcuts');
         const parent = subsection.parentElement.getBoundingClientRect(), child = subsection.getBoundingClientRect();
         const style = getComputedStyle(subsection);
         const certificate = rect('.usb-certificate > summary');
@@ -1056,22 +1164,22 @@ try {
           networkAligned: Math.abs(network.left - hint.left) < 1 && hint.top >= network.bottom + 4,
           networkActionGrouped: action.left >= network.left - 1 && (action.top >= network.bottom || action.left >= network.right),
           subsectionContained: child.left >= parent.left && child.right <= parent.right,
-          subsectionHasNoCard: style.borderLeftWidth === '0px' && style.borderRadius === '0px',
+          shortcutsStandalone: subsection.parentElement.matches('[data-view=settings]') && parseFloat(style.borderRadius) > 0 && child.top >= subsection.previousElementSibling.getBoundingClientRect().bottom + 10,
           certificateCompact: certificate.height <= 40,
           overflow: document.querySelector('.desktop-content').scrollWidth > document.querySelector('.desktop-content').clientWidth,
         };
       });
       assert(geometry.networkAligned && geometry.networkActionGrouped, `network field/actions scattered in ${language}/${width}`);
-      assert(geometry.subsectionContained && geometry.subsectionHasNoCard, `nested settings hierarchy failed in ${language}/${width}`);
+      assert(geometry.subsectionContained && geometry.shortcutsStandalone, `standalone shortcuts hierarchy failed in ${language}/${width}`);
       assert(geometry.certificateCompact && !geometry.overflow, `certificate spacing or settings overflow in ${language}/${width}`);
-      for (const [name, selector] of [['connection', '#desktop-settings'], ['usb', '#usb-connection'], ['remote', '.settings-subsection']]) {
+      for (const [name, selector] of [['connection', '#desktop-settings'], ['usb', '#usb-connection'], ['shortcuts', '#pc-shortcuts']]) {
         await page.locator(selector).screenshot({ path: resolve(output, `settings-detail-${name}-${language}-${width}.png`) });
       }
     }
   }
-  checks.push('three-language settings hierarchy, grouped network controls, compact certificate disclosure and nested shortcut section at 480/760/1200px');
+  checks.push('three-language settings hierarchy, grouped network controls, compact certificate disclosure and standalone shortcut section at 480/760/1200px');
   for (const language of ['zh-CN', 'zh-TW', 'en']) {
-    await page.locator('nav > button').nth(3).click();
+    await page.locator('.desktop-sidebar nav > button').last().click();
     await page.locator('#desktop-language').selectOption(language);
     await page.evaluate(() => window.__state.sharedFiles = [
       {id:501,name:'Shared document.txt',size:1024},

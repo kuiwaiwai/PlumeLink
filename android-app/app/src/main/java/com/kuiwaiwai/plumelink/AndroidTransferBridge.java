@@ -12,6 +12,7 @@ final class AndroidTransferBridge {
         void renderNativeUi(WebView source, String state);
         void setLanguagePreference(String value);
         String getSystemLanguage();
+        default String getClockHourCycle() { return ""; }
         void scanPairingCode();
         boolean isAwaitingCertificateTrust();
         String takePairingCode(WebView source);
@@ -21,6 +22,8 @@ final class AndroidTransferBridge {
         void lockMicrophone(int request);
         void syncSession();
         String getComputerName();
+        default String currentComputerIdentity() {return "";}
+        default void verifyCurrentComputer() {}
         void haptic();
         void setKeepAwake(boolean enabled);
         void showPrivacyPolicy();
@@ -31,6 +34,8 @@ final class AndroidTransferBridge {
         default boolean isControlForegroundReady() { return true; }
         default void openBackgroundSettings() {}
         void setImmersive(boolean enabled);
+        default boolean getHideStatusBarPreference() { return false; }
+        default void setHideStatusBarPreference(boolean hidden) {}
         boolean isSystemDark();
         String getThemePreference();
         void setThemePreference(String value);
@@ -45,6 +50,15 @@ final class AndroidTransferBridge {
         void setStoredDeviceId(String value);
         String getReceiveFolder();
         boolean hasReceiveFolder();
+        default boolean isHubLandscape() {return false;}
+        default boolean getHubEnabled() {return false;}
+        default void setHubEnabled(boolean enabled) {}
+        default String getHubLocalState(String identity) { return ""; }
+        default boolean saveHubLocalState(String identity, String value) { return false; }
+        default String getHubCatalog(){return "";}
+        default boolean saveHubCatalog(String value){return false;}
+        default String getHubDocument() {return "";}
+        default boolean saveHubDocument(String value) {return false;}
         String getMobilePreferences();
         void setMobilePreferences(String value);
         void refreshReceiveFolder();
@@ -59,6 +73,10 @@ final class AndroidTransferBridge {
         default void recoverConnection(WebView source, String draft, String request) {}
         default void cancelConnectionRecovery(WebView source, String request) {}
         default String takeRecoveredDraft(WebView source) { return ""; }
+        default String getConnectionRoutesState() {return "{}";}
+        default void setAutomaticConnection(boolean enabled) {}
+        default void wakeComputer() {}
+        default void completeConnectionRoute(WebView source,String request,String draft) {}
         void startDownload(String path, String fileName, String token);
         void cancelFileTransfer();
         void resolveUnfinishedDownload(String id, String version, boolean keep, String request);
@@ -78,11 +96,21 @@ final class AndroidTransferBridge {
     }
 
     @JavascriptInterface public String getLanguagePreference() { return access.read(source, host::getLanguagePreference, "system"); }
+    @JavascriptInterface public String getConnectionRoutesState() {return access.read(source,host::getConnectionRoutesState,"{}");}
+    @JavascriptInterface public String getComputerIdentity() {return access.read(source,host::currentComputerIdentity,"");}
+    @JavascriptInterface public String getUsbSessionTag() {return access.read(source,()->UsbAccess.validKey(host.getUsbAccessKey())?EndpointUtils.sha256Hex(host.getUsbAccessKey()):"","");}
+    @JavascriptInterface public void verifyCurrentComputer() {access.run(source,host::verifyCurrentComputer);}
+    @JavascriptInterface public void setAutomaticConnection(boolean enabled) {access.run(source,()->host.setAutomaticConnection(enabled));}
+    @JavascriptInterface public void wakeComputer() {access.run(source,host::wakeComputer);}
+    @JavascriptInterface public void completeConnectionRoute(String request,String draft) {
+        if(request!=null && request.length()<=64 && LanRecovery.validDraft(draft)) access.run(source,()->host.completeConnectionRoute(source,request,draft));
+    }
     @JavascriptInterface public void renderNativeUi(String state) {
-        if (state != null && state.length() <= 262144) access.run(source, () -> host.renderNativeUi(source, state));
+        if (state != null && state.length() <= 524288) access.run(source, () -> host.renderNativeUi(source, state));
     }
     @JavascriptInterface public void setLanguagePreference(String value) { access.run(source, () -> host.setLanguagePreference(value)); }
     @JavascriptInterface public String getSystemLanguage() { return access.read(source, host::getSystemLanguage, "en"); }
+    @JavascriptInterface public String getClockHourCycle() { return access.read(source, host::getClockHourCycle, ""); }
     @JavascriptInterface public void scanPairingCode() { access.run(source, host::scanPairingCode); }
     @JavascriptInterface public boolean isAwaitingCertificateTrust() { return access.read(source, host::isAwaitingCertificateTrust, false); }
     @JavascriptInterface public String takePairingCode() { return access.read(source, () -> host.takePairingCode(source), ""); }
@@ -102,6 +130,8 @@ final class AndroidTransferBridge {
     @JavascriptInterface public boolean isControlForegroundReady() { return access.read(source, host::isControlForegroundReady, false); }
     @JavascriptInterface public void openBackgroundSettings() { access.run(source, host::openBackgroundSettings); }
     @JavascriptInterface public void setImmersive(boolean enabled) { access.run(source, () -> host.setImmersive(enabled)); }
+    @JavascriptInterface public boolean getHideStatusBarPreference() { return access.read(source, host::getHideStatusBarPreference, false); }
+    @JavascriptInterface public void setHideStatusBarPreference(boolean hidden) { access.run(source, () -> host.setHideStatusBarPreference(hidden)); }
     @JavascriptInterface public boolean isSystemDark() { return access.read(source, host::isSystemDark, false); }
     @JavascriptInterface public String getThemePreference() { return access.read(source, host::getThemePreference, "system"); }
     @JavascriptInterface public void setThemePreference(String value) { access.run(source, () -> host.setThemePreference(value)); }
@@ -122,6 +152,54 @@ final class AndroidTransferBridge {
     }
     @JavascriptInterface public String getReceiveFolder() { return access.read(source, host::getReceiveFolder, ""); }
     @JavascriptInterface public boolean hasReceiveFolder() { return access.read(source, host::hasReceiveFolder, false); }
+    @JavascriptInterface public boolean isHubLandscape() {return access.read(source,host::isHubLandscape,false);}
+    @JavascriptInterface public double getMonotonicTime(){return access.read(source,()->(double)android.os.SystemClock.elapsedRealtime(),0d);}
+    @JavascriptInterface public void cacheHubArtwork(String key,String encoded){if(key!=null&&key.length()==32&&encoded!=null&&encoded.length()<=349528)access.run(source,()->HubArtworkCache.put(key,encoded));}
+    @JavascriptInterface public boolean hasHubImageAsset(String id) {return access.read(source,()->HubImageAssets.has(source.getContext(),id),false);}
+    @JavascriptInterface public String getHubAssetInfo(String kind,String id){return access.read(source,()->HubAssetExport.info(source.getContext(),kind,id),"");}
+    @JavascriptInterface public String readHubAssetChunk(String kind,String id,int offset,int length){return access.read(source,()->HubAssetExport.chunk(source.getContext(),kind,id,offset,length),"");}
+    @JavascriptInterface public String beginHubImageAsset(String id,int bytes){return access.read(source,()->HubImageAssets.begin(source.getContext(),id,bytes),"");}
+    @JavascriptInterface public boolean appendHubImageAsset(String token,String encoded){return access.read(source,()->HubImageAssets.append(token,encoded),false);}
+    @JavascriptInterface public boolean finishHubImageAsset(String token){return access.read(source,()->HubImageAssets.finish(source.getContext(),token),false);}
+    @JavascriptInterface public void cancelHubImageAsset(String token){access.read(source,()->{HubImageAssets.cancel(token);return true;},false);}
+    @JavascriptInterface public void failHubImageAsset(String id) {if(id!=null&&id.matches("[a-f0-9]{64}"))access.run(source,()->HubImageAssets.failed(id));}
+    @JavascriptInterface public void cacheHubImageAsset(String id,String encoded) {
+        if(id!=null&&id.matches("[a-f0-9]{64}")&&encoded!=null&&encoded.length()<=4893356)access.run(source,()->HubImageAssets.put(source.getContext(),id,encoded));
+    }
+    @JavascriptInterface public boolean hasHubPetAsset(String id) {return access.read(source,()->HubPetSheet.has(source.getContext(),id),false);}
+    @JavascriptInterface public void cacheHubPetAsset(String id,String encoded) {
+        if(id!=null&&id.matches("[a-f0-9]{64}")&&encoded!=null&&encoded.length()<=27962028)
+            access.run(source,()->HubPetSheet.put(source.getContext(),id,encoded));
+    }
+    @JavascriptInterface public void clearHubArtwork(){access.run(source,HubArtworkCache::clear);}
+    @JavascriptInterface public boolean getHubEnabled() {return access.read(source,host::getHubEnabled,false);}
+    @JavascriptInterface public void setHubEnabled(boolean enabled) {access.run(source,()->host.setHubEnabled(enabled));}
+    @JavascriptInterface public String getHubLocalState() {
+        String identity = getComputerIdentity();
+        return access.read(source, () -> host.getHubLocalState(identity), "");
+    }
+
+    @JavascriptInterface public boolean saveHubLocalState(String value) {
+        String identity = getComputerIdentity();
+        return access.read(source, () -> host.saveHubLocalState(identity, value), false);
+    }
+
+    @JavascriptInterface public String getHubCatalog(){return access.read(source,host::getHubCatalog,"");}
+    @JavascriptInterface public boolean saveHubCatalog(String value){
+        if(!HubCatalog.valid(value))return false;
+        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper())return access.read(source,()->host.saveHubCatalog(value),false);
+        java.util.concurrent.FutureTask<Boolean> save=new java.util.concurrent.FutureTask<>(()->access.read(source,()->host.saveHubCatalog(value),false));new android.os.Handler(android.os.Looper.getMainLooper()).post(save);
+        try{return save.get(3,java.util.concurrent.TimeUnit.SECONDS);}catch(Exception ignored){save.cancel(false);return false;}
+    }
+    @JavascriptInterface public String getHubDocument() {return access.read(source,host::getHubDocument,"");}
+    @JavascriptInterface public boolean saveHubDocument(String value) {
+        if(!HubPreferences.valid(value)) return false;
+        if(android.os.Looper.myLooper()==android.os.Looper.getMainLooper()) return access.read(source,()->host.saveHubDocument(value),false);
+        java.util.concurrent.FutureTask<Boolean> save=new java.util.concurrent.FutureTask<>(()->access.read(source,()->host.saveHubDocument(value),false));
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(save);
+        try {return save.get(3,java.util.concurrent.TimeUnit.SECONDS);}
+        catch(Exception ignored) {save.cancel(false);return false;}
+    }
     @JavascriptInterface public String getMobilePreferences() { return access.read(source, host::getMobilePreferences, ""); }
     @JavascriptInterface public void setMobilePreferences(String value) {
         String normalized = MobilePreferences.incoming(value);

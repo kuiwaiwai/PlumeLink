@@ -72,6 +72,7 @@ final class NativeRemoteUi {
     private final Host host;
     private final HardwareVolumeKeys volumeKeys = new HardwareVolumeKeys((id, down) -> emit(id, down));
     private final LinearLayout screen, page, content, navigation;
+    private long lastHubTap;
     private final WorkspaceHeader header;
     private final LinearLayout headerActions, headerLeading;
     private final ImageButton headerFocus;
@@ -98,7 +99,7 @@ final class NativeRemoteUi {
     private JSONObject microphoneState = new JSONObject();
     private final NativeMicrophoneUi microphoneUi;
     private final NativeMicrophoneUi.HeaderStatus microphoneStatus;
-    private int viewportHeight;
+    private int viewportHeight, viewportWidth;
     private boolean shortKeyboard, shortFileSearch, keyboardVisible;
     private NativeMicrophoneUi.Capsule microphoneCapsule;
     private final java.util.WeakHashMap<View, String> appliedState = new java.util.WeakHashMap<>();
@@ -124,7 +125,7 @@ final class NativeRemoteUi {
             @Override protected void onMeasure(int width, int height) {
                 shortFileSearch = keyboardVisible && "files".equals(content.getTag())
                     && MeasureSpec.getSize(height) < dp(200);
-                if (header.getParent() == this) header.setVisibility(shortFileSearch ? View.GONE : View.VISIBLE);
+                if (header.getParent() == this) header.setVisibility(shortFileSearch || "hub".equals(content.getTag()) ? View.GONE : View.VISIBLE);
                 if ("files".equals(content.getTag()))
                     content.setPadding(content.getPaddingLeft(), content.getPaddingTop(), content.getPaddingRight(),
                         dp(shortFileSearch ? 4 : tabletWide ? pageGutter : 24));
@@ -201,6 +202,7 @@ final class NativeRemoteUi {
                 }
             }
             @Override protected void onMeasure(int width, int height) {
+                viewportWidth = MeasureSpec.getSize(width);
                 viewportHeight = MeasureSpec.getSize(height);
                 super.onMeasure(width, height);
             }
@@ -216,6 +218,15 @@ final class NativeRemoteUi {
         scroll.setFillViewport(true);
         content = new LinearLayout(activity) {
             @Override protected void onMeasure(int width, int height) {
+                if("hub".equals(getTag())){
+                    int boardHeight=viewportHeight;
+                    if(getChildAt(0) instanceof NativeHubGrid grid){
+                        int boardWidth=Math.max(0,MeasureSpec.getSize(width)-getPaddingLeft()-getPaddingRight());
+                        int vertical=getPaddingTop()+getPaddingBottom();
+                        boardHeight=grid.contentHeight(boardWidth,Math.max(0,viewportHeight-vertical))+vertical;
+                    }
+                    height=MeasureSpec.makeMeasureSpec(boardHeight,MeasureSpec.EXACTLY);
+                }
                 if (filesTwoPane && "files".equals(getTag()))
                     height = MeasureSpec.makeMeasureSpec(viewportHeight, MeasureSpec.EXACTLY);
                 super.onMeasure(width, height);
@@ -418,10 +429,19 @@ final class NativeRemoteUi {
     }
 
     private void updateNavigationVisibility() {
-        int visibility = navigation.getChildCount() == 0 || (keyboardVisible && !wide) ? View.GONE
-            : latest != null && latest.optBoolean("keepDialPosition") ? View.INVISIBLE : View.VISIBLE;
+        int visibility = navigation.getChildCount() == 0 || (keyboardVisible && !wide) ? View.GONE : View.VISIBLE;
         navigation.setVisibility(visibility);
         navigationRail.setVisibility(visibility);
+        refreshNavigationInset();
+    }
+
+    private void refreshNavigationInset() {
+        int color = dark ? 0xff181c24 : 0xfff0f2f8;
+        navigationRail.setBackgroundColor(color);
+        if (root instanceof AppWindowLayout layout) {
+            layout.setNavigationRailInset(wide && navigationRail.getVisibility() == View.VISIBLE
+                    && navigation.getChildCount() > 0, color);
+        }
     }
 
     private int dp(float value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
@@ -436,7 +456,20 @@ final class NativeRemoteUi {
     private int surface() { return UiStyle.surface(dark); }
     private int tonal() { return UiStyle.tonal(dark); }
     private int edge() { return UiStyle.edge(dark); }
+    private String hubCanvasKey="";
     private int background() { return UiStyle.background(dark); }
+
+    void refreshWindowAppearance() {
+        boolean hub = latest != null && "hub".equals(latest.optString("destination"));
+        JSONArray controls = latest == null ? null : latest.optJSONArray("controls");
+        JSONObject board = controls == null ? null : controls.optJSONObject(0);
+        int canvas = hub && board != null ? HubBoardStyle.resolve(board.optJSONObject("appearance")).canvas : background();
+        int navigationColor = hub && latest.optBoolean("hubFullscreen") ? canvas : dark ? 0xff181c24 : 0xfff0f2f8;
+        if (!(screen.getBackground() instanceof android.graphics.drawable.ColorDrawable color) || color.getColor() != canvas)
+            screen.setBackgroundColor(canvas);
+        AppWindowAppearance.apply(activity.getWindow(), root, canvas, navigationColor);
+        refreshNavigationInset();
+    }
     private int accent() { return UiStyle.accent(dark); }
     private int accentSoft() { return UiStyle.accentSoft(dark); }
     private LinearLayout column() {
@@ -638,6 +671,12 @@ final class NativeRemoteUi {
         host.action(id, value);
     }
 
+    boolean hubPageKey(KeyEvent event) {
+        int key=event.getKeyCode();
+        if(key!=KeyEvent.KEYCODE_PAGE_UP&&key!=KeyEvent.KEYCODE_PAGE_DOWN)return false;
+        if(!screen.isShown()||dialog!=null||!"hub".equals(content.getTag())||!(content.getChildAt(0) instanceof NativeHubGrid grid))return false;
+        return grid.pageKey(event,scroll.canScrollVertically(-1)||scroll.canScrollVertically(1));
+    }
     boolean volumeKey(KeyEvent event) {
         int key = event.getKeyCode();
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
@@ -700,7 +739,8 @@ final class NativeRemoteUi {
             update(headerActions.getChildAt(0), connection);
         }
         String dest = state.optString("destination");
-        boolean headerBackVisible = "keyboard".equals(dest) || "windows".equals(dest);
+        boolean headerBackVisible = "keyboard".equals(dest) || "windows".equals(dest) || "hub-settings".equals(dest);
+        header.setVisibility("hub".equals(dest)?View.GONE:View.VISIBLE);
         if (headerBack.getVisibility() != (headerBackVisible ? View.VISIBLE : View.GONE))
             headerBack.setVisibility(headerBackVisible ? View.VISIBLE : View.GONE);
         if (themeChanged || headerBackIcon.getDrawable() == null)
@@ -725,16 +765,23 @@ final class NativeRemoteUi {
         else if ("files".equals(dest) && controls != null) controls = filesLayout(controls);
         else if ("keyboard".equals(dest) && controls != null) controls = new JSONArray().put(group("column", "keyboard-column", controls));
         JSONObject first = controls == null ? null : controls.optJSONObject(0);
+        String canvasKey="hub".equals(dest)&&first!=null?String.valueOf(first.optJSONObject("appearance")):"";
+        if(!canvasKey.equals(hubCanvasKey)){hubCanvasKey=canvasKey;content.setBackgroundColor(canvasKey.isEmpty()?android.graphics.Color.TRANSPARENT:HubBoardStyle.resolve(first.optJSONObject("appearance")).canvas);}
+        refreshWindowAppearance();
+
         boolean splitPad = wide && "remote".equals(dest) && first != null && "landscape".equals(first.optString("id"));
         if (!splitPad && header.getParent() != page) {
             if (header.getParent() instanceof ViewGroup previous) previous.removeView(header);
             page.addView(header, 0, new LinearLayout.LayoutParams(-1, -2));
         }
+
+
         int headerInset = splitPad ? 0 : gutter;
         int headerVertical = splitPad || shortKeyboard ? 0 : dp(8);
         header.setPadding(dp(headerInset), headerVertical, dp(shortKeyboard ? 0 : headerInset), headerVertical);
         content.setPadding(dp(gutter), dp(splitPad ? 8 : "remote".equals(dest) ? 0 : 4), dp(gutter),
             dp(tabletWide ? gutter : "remote".equals(dest) ? 8 : 24));
+        if("hub".equals(dest))content.setPadding(dp(12),dp(8),dp(12),dp(8));
         boolean focusWindowSearch = false;
         if ("windows".equals(dest)) {
             JSONObject actions = state.optJSONObject("screenActions");
@@ -1136,14 +1183,15 @@ final class NativeRemoteUi {
             layout.height = dial ? -2 : dp(shortcuts ? (wide ? 56 : 68) : (wide ? 52 : 62));
             layout.weight = 0;
             layout.setMargins(0, index == 0 ? 0 : dp(shortcuts ? 16 : 10), 0, 0);
-        } else if ("row:handset-tools".equals(group) || group.startsWith("row:rocker-")) {
+        } else if ("row:clicks".equals(group) || "row:volume".equals(group) || "row:playback".equals(group)
+            || "row:handset-tools".equals(group) || group.startsWith("row:rocker-")) {
             layout.height = ViewGroup.LayoutParams.MATCH_PARENT;
             layout.setMargins(index > 0 && "row:handset-tools".equals(group) ? dp(8) : 0, 0, 0, 0);
         } else if (group.startsWith("row:more-") || group.startsWith("row:window-") || "row:media".equals(group)
             || group.startsWith("row:tools")) {
             int gap = group.startsWith("row:more-") ? MORE_GAP_DP : 8;
             layout.setMargins(index == 0 ? 0 : dp(gap), 0, 0, 0);
-            if (group.startsWith("row:more-") || group.startsWith("row:tools")) layout.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            if ("row:media".equals(group) || group.startsWith("row:more-") || group.startsWith("row:tools")) layout.height = ViewGroup.LayoutParams.MATCH_PARENT;
         } else if ("row:session".equals(group)) {
             int end = "pad-side".equals(id) ? dp(6) : 0;
             layout.setMargins(0, 0, end, 0);
@@ -1193,12 +1241,12 @@ final class NativeRemoteUi {
 
     private LinearLayout.LayoutParams params(JSONObject item, boolean horizontal) {
         String id = item.optString("id");
-        boolean grows = "pad".equals(id) || "dpad".equals(id) || "landscape".equals(id) || "pad-column".equals(id) || "files-columns".equals(id);
+        boolean grows = item.optBoolean("fill") || "pad".equals(id) || "dpad".equals(id) || "landscape".equals(id) || "pad-column".equals(id) || "files-columns".equals(id);
         float columnWeight = "pad-column".equals(id) ? (tabletWide ? 1.65f : 1.1f) : "file-library-column".equals(id) || "file-library-pane".equals(id) ? 1.16f : 1f;
         LinearLayout.LayoutParams lp = horizontal
             ? new LinearLayout.LayoutParams(0, id.endsWith("-column") || id.endsWith("-pane") ? -1 : -2, columnWeight)
             : new LinearLayout.LayoutParams(-1, grows ? 0 : -2, grows ? 1 : 0);
-        if (isClearAction(id)) { lp.width = dp(48); lp.weight = 0; }
+        if (isClearAction(id) || "hub-arrange".equals(id) || "hub-page-settings".equals(id)) { lp.width = dp(48); lp.weight = 0; }
         if (horizontal && (id.startsWith("share-remove-") || id.startsWith("share-retry-"))) { lp.width = dp(48); lp.weight = 0; }
         if (horizontal && "share-clear".equals(id)) { lp.width = dp(64); lp.weight = 0; }
         if ("dpad".equals(id) || "dial-column".equals(id) || "handset-portrait".equals(id)) {
@@ -1223,6 +1271,7 @@ final class NativeRemoteUi {
             lp.setMargins(dp(outer), 0, dp(outer), dp(12));
         }
         if (id.startsWith("nav-") && wide) lp.setMargins(0, 0, 0, dp(tabletWide ? 12 : 18));
+        if(item.optBoolean("fill"))lp.setMargins(0,0,0,0);
         return lp;
     }
 
@@ -1231,6 +1280,9 @@ final class NativeRemoteUi {
         String actionId = item.optString("actionId", id);
         View view;
         switch (kind) {
+            case "hub-grid":
+                view=new NativeHubGrid(activity,this::emit);
+                break;
             case "header":
                 if (header.getParent() instanceof ViewGroup previous) previous.removeView(header);
                 view = header;
@@ -1304,7 +1356,7 @@ final class NativeRemoteUi {
                 SessionEdit edit = new SessionEdit();
                 boolean numeric = "code".equals(id);
                 boolean search = "file-filter".equals(id) || "shortcut-filter".equals(id) || "application-filter".equals(id) || "window-filter".equals(id);
-                boolean planName = "plan-name".equals(id);
+                boolean planName = "plan-name".equals(id) || id.startsWith("hub-name-");
                 boolean singleLine = numeric || search || planName;
                 edit.setTextSize(16);
                 edit.setSingleLine(singleLine);
@@ -1313,8 +1365,8 @@ final class NativeRemoteUi {
                 if (!singleLine) edit.setGravity(Gravity.TOP | Gravity.START);
                 edit.setMinLines(singleLine ? 1 : 2);
                 edit.setMaxLines(singleLine ? 1 : "column:keyboard-entry".equals(parent.getTag()) ? Integer.MAX_VALUE : 4);
-                edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(numeric ? 6 : planName ? 64 : search ? 120 : 1000)});
-                int imeAction = "file-filter".equals(id) ? EditorInfo.IME_ACTION_SEARCH : singleLine ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_SEND;
+                edit.setFilters(new InputFilter[]{new InputFilter.LengthFilter(numeric ? 6 : id.startsWith("hub-name-") ? 48 : planName ? 64 : search ? 120 : "hub-json".equals(id) ? 128000 : 1000)});
+                int imeAction = id.startsWith("hub-") ? EditorInfo.IME_ACTION_DONE : "file-filter".equals(id) ? EditorInfo.IME_ACTION_SEARCH : singleLine ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_SEND;
                 edit.setImeOptions(imeAction | (numeric ? 0 : EditorInfo.IME_FLAG_NO_EXTRACT_UI));
                 edit.setOnEditorActionListener((v, action, event) -> {
                     if (action != imeAction) return false;
@@ -1323,7 +1375,8 @@ final class NativeRemoteUi {
                     if (search || planName) {
                         ((android.view.inputmethod.InputMethodManager) activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(edit.getWindowToken(), 0);
                         edit.clearFocus();
-                    } else emit(item.optString("submitAction", numeric ? "pair" : "send"), null);
+                    } else if(id.startsWith("hub-")) {edit.clearFocus();((android.view.inputmethod.InputMethodManager) activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(edit.getWindowToken(),0);}
+                    else emit(item.optString("submitAction", numeric ? "pair" : "send"), null);
                     return true;
                 });
                 edit.addTextChangedListener(new TextWatcher() {
@@ -1426,7 +1479,16 @@ final class NativeRemoteUi {
                 button.setMinimumHeight(dp(AdaptiveLayout.TOUCH_TARGET_DP));
                 button.setMinWidth(0);
                 button.setMinimumWidth(0);
-                button.setOnClickListener(v -> emit(actionId, null));
+                button.setOnClickListener(v -> {
+                    if("nav-hub".equals(id)){
+                        long now=android.os.SystemClock.uptimeMillis();boolean selected=latest!=null&&"hub".equals(latest.optString("destination"));
+                        if(selected&&lastHubTap>0&&now-lastHubTap<=android.view.ViewConfiguration.getDoubleTapTimeout()){
+                            enterHubFullscreen(actionId);return;
+                        }
+                        lastHubTap=selected?now:0;
+                    }else if(id.startsWith("nav-"))lastHubTap=0;
+                    emit(actionId,null);
+                });
                 view = button;
                 break;
             case "action-row":
@@ -1479,8 +1541,16 @@ final class NativeRemoteUi {
         return view;
     }
 
+    private void enterHubFullscreen(String actionId){
+        lastHubTap=0;
+        JSONObject value=new JSONObject();
+        try{value.put("double",true);}catch(org.json.JSONException ignored){return;}
+        emit(actionId,value);
+    }
+
     private void update(View view, JSONObject item) {
         if (view == header) return;
+        if(view instanceof NativeHubGrid grid) {grid.update(item,dark);return;}
         if (view instanceof ActionRow actionRow) {
             actionRow.update(item);
             return;
@@ -1492,17 +1562,17 @@ final class NativeRemoteUi {
             key.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             key.setIncludeFontPadding(false);
             key.setMinimumHeight(dp(iconOnly ? 52 : tabletWide ? 68 : compact ? 56 : wide ? 54 : 66));
-            key.setPadding(0, iconOnly ? 0 : dp(6) + dp(22) + dp(5), 0, iconOnly ? 0 : dp(6));
+            key.setPadding(0, iconOnly ? 0 : dp(6) + dp(remoteIconDp(24)) + dp(5), 0, iconOnly ? 0 : dp(6));
             key.setTextSize(tabletWide ? 13 : 12);
             setText(key, iconOnly ? "" : item.optString("label"));
             key.setContentDescription(item.optString("label") + " · " + item.optString("hint"));
             key.setEnabled(item.optBoolean("enabled"));
             key.setAlpha(key.isEnabled() ? 1f : .44f);
-            key.update(microphoneState, dark, tabletWide, iconOnly ? ink() : muted(), iconOnly);
+            key.update(microphoneState, dark, tabletWide, iconOnly ? ink() : muted(), iconOnly, remoteIconDp(24));
             return;
         }
         if (!"row".equals(kind) && !"column".equals(kind) && !"strip".equals(kind)) {
-            String state = dark + ":" + wide + ":" + tabletWide + ":" + compact + ":" + item;
+            String state = remoteIconDp(24) + ":" + dark + ":" + wide + ":" + tabletWide + ":" + compact + ":" + item;
             if (state.equals(appliedState.put(view, state))) return;
         }
         String label = item.optString("label", ""), detail = item.optString("detail", "");
@@ -1510,6 +1580,36 @@ final class NativeRemoteUi {
         if ("connection-chip".equals(id)) {
             updateConnectionChip((TextView) view, label, item.optString("hint"), detail, item.optString("status"));
             return;
+        }
+        if("nav-hub".equals(id)){
+            String activateLabel=item.optString("activateLabel");
+            String actionId=item.optString("actionId");
+            view.setFocusable(true);
+            view.setOnKeyListener(activateLabel.isEmpty()?null:new View.OnKeyListener(){
+                private boolean pressed;
+                @Override public boolean onKey(View host,int code,KeyEvent event){
+                    if(code!=KeyEvent.KEYCODE_ENTER&&code!=KeyEvent.KEYCODE_DPAD_CENTER&&code!=KeyEvent.KEYCODE_SPACE)return false;
+                    if(event.getAction()==KeyEvent.ACTION_DOWN){
+                        if(event.getRepeatCount()==0)pressed=true;
+                        return true;
+                    }
+                    if(event.getAction()!=KeyEvent.ACTION_UP)return false;
+                    boolean activate=pressed&&!event.isCanceled()&&host.hasFocus();
+                    pressed=false;
+                    if(activate)enterHubFullscreen(actionId);
+                    return true;
+                }
+            });
+            view.setAccessibilityDelegate(activateLabel.isEmpty()?null:new View.AccessibilityDelegate(){
+                @Override public void onInitializeAccessibilityNodeInfo(View host,AccessibilityNodeInfo info){
+                    super.onInitializeAccessibilityNodeInfo(host,info);
+                    info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,activateLabel));
+                }
+                @Override public boolean performAccessibilityAction(View host,int action,android.os.Bundle args){
+                    if(action==AccessibilityNodeInfo.ACTION_CLICK){enterHubFullscreen(actionId);return true;}
+                    return super.performAccessibilityAction(host,action,args);
+                }
+            });
         }
         if (!id.startsWith("nav-") && view.isEnabled() != enabled) view.setEnabled(enabled);
         if (view instanceof DPadView) {
@@ -1961,13 +2061,14 @@ final class NativeRemoteUi {
         boolean footerAction = sheetFooter != null && view.getParent() == sheetFooter;
         JSONArray footerItems = latest == null ? null : latest.optJSONArray("sheetFooter");
         boolean reconnectPrimary = "reconnect".equals(id) && !("connection".equals(sheetKey) && footerItems != null && footerItems.length() > 0);
+        boolean hubPrimary = id.startsWith("hub-save-") || "hub-import".equals(id) || "hub-run-confirm".equals(id);
         boolean primary = "send".equals(id) || "share-send".equals(id) || "pair".equals(id) || "upload".equals(id) || "window-confirm".equals(id)
             || reconnectPrimary || "custom-key-save".equals(id) || "plan-apply".equals(id) || "plan-save".equals(id)
-            || footerAction && !"microphone-stop".equals(id);
+            || footerAction && !"microphone-stop".equals(id) && (!id.startsWith("hub-") || hubPrimary);
         boolean connection = "connection-chip".equals(id);
         boolean key = id.startsWith("key-"), combo = id.startsWith("combo-");
         boolean session = group.equals("row:session");
-        boolean danger = "power".equals(id) || "plan-delete".equals(id) || "plan-delete-confirm".equals(id)
+        boolean danger = "hub-delete".equals(id) || "hub-delete-page".equals(id) || "hub-delete-confirm".equals(id) || "power".equals(id) || "plan-delete".equals(id) || "plan-delete-confirm".equals(id)
             || id.startsWith("unfinished-confirm-delete-") || footerAction && "microphone-stop".equals(id);
         boolean forget = "forget".equals(id);
         boolean diagnostics = "diagnostics".equals(id);
@@ -2021,7 +2122,7 @@ final class NativeRemoteUi {
         String icon = clear ? "close" : explicitIcon.isEmpty() ? iconFor(id) : explicitIcon;
         if (icon != null) {
             int color = primary || selected ? foreground : media ? ink() : muted();
-            Drawable glyph = NativeIcon.of(icon, option ? accent() : color, dp(diagnostics ? 16 : session ? 18 : 22));
+            Drawable glyph = NativeIcon.of(icon, option ? accent() : color, dp(tools ? remoteIconDp(24) : diagnostics ? 16 : session ? 18 : 22));
             if (nav && glyph != null) {
                 LayerDrawable pill = new LayerDrawable(new Drawable[]{shape(selected ? accentSoft() : Color.TRANSPARENT, 20), glyph});
                 pill.setLayerGravity(1, Gravity.CENTER);
@@ -2064,7 +2165,7 @@ final class NativeRemoteUi {
                 ControlButton button = (ControlButton) view;
                 button.inlineIcon = null;
                 button.centerIcon = icon == null ? null
-                    : NativeIcon.of(icon, padLayoutAction || sheetAction || fileSort ? muted() : primary ? UiStyle.onAccent(dark) : enabled ? ink() : muted(), dp(padLayoutAction || sheetAction || utility ? UiStyle.ICON : 24));
+                    : NativeIcon.of(icon, padLayoutAction || sheetAction || fileSort ? muted() : primary ? UiStyle.onAccent(dark) : enabled ? ink() : muted(), dp(padLayoutAction || sheetAction || utility ? UiStyle.ICON : "row:handset-tools".equals(group) ? remoteIconDp(24) : 24));
             }
             if (fileSort) view.setTooltipText(status);
             else if (padLayoutAction || sheetAction) {
@@ -2080,7 +2181,7 @@ final class NativeRemoteUi {
         }
         if (media || saveFile || "reload".equals(id)) {
             view.setCompoundDrawables(null, null, null, null);
-            ((ControlButton) view).centerIcon = NativeIcon.of(icon, media ? foreground : enabled ? accent() : muted(), dp(rocker ? 24 : 21));
+            ((ControlButton) view).centerIcon = NativeIcon.of(icon, media ? foreground : enabled ? accent() : muted(), dp(media ? remoteIconDp(24) : 21));
             view.setContentDescription(label);
             setText(view, "");
         }
@@ -2132,6 +2233,24 @@ final class NativeRemoteUi {
         }
     }
 
+    private int fittedDialDiameter(int available, int requestedDp) {
+        int availableDp = (int) (available / activity.getResources().getDisplayMetrics().density);
+        int normal = AdaptiveLayout.dialDiameterDp(availableDp, requestedDp);
+        int diameter = latest != null && latest.optBoolean("remoteFocus") ? Math.round(normal * 1.18f) : normal;
+        return Math.min(available, dp(diameter));
+    }
+
+    private int remoteRowHeight(int base) {
+        android.content.res.Configuration window = activity.getResources().getConfiguration();
+        return dp(AdaptiveLayout.remoteRowDp(window.screenWidthDp, window.screenHeightDp, base));
+    }
+
+    private int remoteIconDp(int base) {
+        android.content.res.Configuration window = activity.getResources().getConfiguration();
+        float scale = Math.min(window.screenWidthDp, window.screenHeightDp) / 400f;
+        return Math.round(base * Math.max(1f, Math.min(1.35f, scale)));
+    }
+
     private final class DividedLayout extends LinearLayout {
         private final String id;
         private final Paint divider = new Paint();
@@ -2150,7 +2269,7 @@ final class NativeRemoteUi {
 
         @Override protected void onMeasure(int width, int height) {
             if ("handset-portrait".equals(id) || "keyboard-column".equals(id)) {
-                int limit = dp("keyboard-column".equals(id) ? 960 : 368);
+                int limit = dp("keyboard-column".equals(id) ? 960 : 680);
                 if (MeasureSpec.getSize(width) > limit) width = MeasureSpec.makeMeasureSpec(limit, MeasureSpec.EXACTLY);
             }
             if ("keyboard-column".equals(id) && getChildCount() == 2) {
@@ -2181,8 +2300,24 @@ final class NativeRemoteUi {
                 LayoutParams send = (LayoutParams) meta.getChildAt(meta.getChildCount() - 1).getLayoutParams();
                 send.leftMargin = shortKeyboard ? 0 : dp(8);
             }
+            if ("handset-portrait".equals(id) || "tool-column".equals(id)) {
+                for (int i = 0; i < getChildCount(); i++) {
+                    View child = getChildAt(i);
+                    if (!(child instanceof DividedLayout row)) continue;
+                    if ("handset-tools".equals(row.id) || row.id.startsWith("rocker-")) {
+                        child.getLayoutParams().height = remoteRowHeight("handset-tools".equals(row.id)
+                            ? (wide ? 56 : 68) : (wide ? 52 : 62));
+                    }
+                }
+            }
+            if ("tools".equals(id) || "tools-upper".equals(id) || "tools-lower".equals(id)
+                || "clicks".equals(id) || "volume".equals(id) || "playback".equals(id)) {
+                int minimum = remoteRowHeight(id.startsWith("tools") ? (wide ? 56 : 66) : 52);
+                if (minimum != getMinimumHeight()) setMinimumHeight(minimum);
+            }
             if ("handset-portrait".equals(id) && getChildCount() > 0) {
-                int dialHeight = dp(((DPadView) getChildAt(0)).diameterDp + 8);
+                int availableWidth = Math.max(0, MeasureSpec.getSize(width) - getPaddingLeft() - getPaddingRight() - dp(8));
+                int dialHeight = dp(8) + fittedDialDiameter(availableWidth, ((DPadView) getChildAt(0)).diameterDp);
                 if (MeasureSpec.getMode(height) != MeasureSpec.UNSPECIFIED) {
                     int available = MeasureSpec.getSize(height) - getPaddingTop() - getPaddingBottom();
                     for (int i = 1; i < getChildCount(); i++) {
@@ -2378,6 +2513,7 @@ final class NativeRemoteUi {
             String title = item.optString("label"), detail = item.optString("detail");
             boolean enabled = item.optBoolean("enabled", true), selected = item.optBoolean("selected");
             boolean disclosure = item.optBoolean("disclosure", true);
+            supporting.setTypeface(Typeface.create(item.optString("id").startsWith("hub-plan-") ? "monospace" : "sans-serif", Typeface.NORMAL));
             setText(caption, title); setText(supporting, detail);
             supporting.setVisibility(detail.isEmpty() ? View.GONE : View.VISIBLE);
             setMinimumHeight(dp(detail.isEmpty() ? 56 : 72));
@@ -2547,10 +2683,7 @@ final class NativeRemoteUi {
 
         private void updateGeometry(int w, int h) {
             int available = Math.max(0, Math.min(w, h) - dp(8));
-            if (wide) {
-                int availableDp = (int) (available / activity.getResources().getDisplayMetrics().density);
-                radius = dp(AdaptiveLayout.dialDiameterDp(availableDp, diameterDp)) / 2f;
-            } else radius = Math.min(dp(diameterDp), available) / 2f;
+            radius = fittedDialDiameter(available, diameterDp) / 2f;
             cx = w / 2f;
             cy = h / 2f;
             if ("column:handset-portrait".equals(((View) getParent()).getTag())) {
@@ -2681,6 +2814,7 @@ final class NativeRemoteUi {
         switch (id) {
             case "nav-remote": return "pointer";
             case "nav-files": return "files";
+            case "nav-hub": return "grid";
             case "nav-settings": return "settings";
             case "pad-side": return "side";
             case "offline-change": return "monitor";
@@ -3131,6 +3265,7 @@ final class NativeRemoteUi {
     }
     void destroy() {
         if (destroyed) return;
+        if (root instanceof AppWindowLayout layout) layout.setNavigationRailInset(false, 0);
         resetWindowTouch();
         volumeKeys.reset();
         destroyed = true;

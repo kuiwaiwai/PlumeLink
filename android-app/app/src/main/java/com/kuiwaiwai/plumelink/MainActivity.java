@@ -51,6 +51,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     private ComputerStore store;
     private LanDiscovery discovery;
     private ConnectScreenUi connectUi;
+    private ConnectionRoutes routes;
     private PinnedWebViewClient webClient;
 
     private volatile WebView webView;
@@ -111,6 +112,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     private ConnectionProbe connectionProbe;
     private AlertDialog connectionTrustDialog;
     private String connectionStatus = "";
+    private String currentTextDraft="";
     private Runnable connectionDeadline;
 
     private final android.content.ServiceConnection sessionConnection = new android.content.ServiceConnection() {
@@ -118,7 +120,8 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
             if (isDestroyed() || isFinishing()) return;
             session = ((RemoteSessionService.LocalBinder) binder).service();
             if (!session.attachControlHost(MainActivity.this, activityResumed)) return;
-            if (webView != null) session.selectComputer(currentBaseUrl,currentComputerIdentity,store.trustedPin(expectedHost,currentComputerIdentity),currentUsbAccess);
+            restoreAutomaticRoute();
+            if (webView != null && !session.hasAutomaticRoute(currentComputerIdentity)) session.selectComputer(currentBaseUrl,currentComputerIdentity,store.trustedPin(expectedHost,currentComputerIdentity),currentUsbAccess);
             if (webView != null) session.setControlCredentials(store.token(currentComputerIdentity));
             if (connectionKeepAliveRequested && webView != null) session.setConnectionKeepAlive(true);
             if (!activityResumed) session.background(MainActivity.this);
@@ -146,8 +149,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
-        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        AppWindowAppearance.prepare(getWindow());
         setSystemBars(AppAppearance.dark(this));
 
         root = new AppWindowLayout(this);
@@ -158,6 +160,33 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         root.requestApplyInsets();
 
         store = new ComputerStore(this);
+        routes = new ConnectionRoutes(this,store,new ConnectionRoutes.Host() {
+            public String endpoint() {return webView==null?"":currentBaseUrl;}
+            public String identity() {return currentComputerIdentity;}
+            public String status() {return connectionStatus;}
+            public boolean busy() {return recoveryBusy() || receivePickerPending || root.keyboardVisible() || !probingUrl.isEmpty() || connectionTrustDialog!=null;}
+            public void proposed(String request) {
+                if(webView!=null) try {dispatchNativeUi(webView,"plumelink-route-proposal",new org.json.JSONObject().put("request",request));}
+                catch(org.json.JSONException ignored) {}
+            }
+            public void changed() {
+                if(webView!=null) try {dispatchNativeUi(webView,"plumelink-routes-state",new org.json.JSONObject(routes.state()));}
+                catch(org.json.JSONException ignored) {}
+                else if(connectUi!=null && activityResumed) connectUi.refreshSavedComputers();
+            }
+            public void switchTo(String url,String identity,String pin,String key,String draft) {
+                if(!activityResumed || !identity.equals(currentComputerIdentity) || busy()) return;
+                if(EndpointUtils.isUsbEndpoint(url)) store.setUsbAccess(url,key);
+                bindIdentity(url,Uri.parse(url).getHost(),identity,pin);
+                openSession(url,identity,draft);
+            }
+            public void woke(String url,String identity) {
+                if(webView!=null && identity.equals(currentComputerIdentity) && !busy()) {
+                    bindIdentity(url,Uri.parse(url).getHost(),identity,store.trustedPin("",identity));
+                    openSession(url,identity,currentTextDraft);
+                } else connect(url,identity);
+            }
+        });
         if (savedInstanceState != null) {
             uploadTarget = savedInstanceState.getBundle(STATE_UPLOAD);
             ArrayList<String> shared = savedInstanceState.getStringArrayList(STATE_SHARED_FILES);
@@ -207,7 +236,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         setIntent(intent);
         if (receiveSharedIntent(intent)) return;
         String incoming = connectionFromIntent(intent);
-        if (!incoming.isEmpty()) connect(incoming);
+        if (!incoming.isEmpty() && !(webView!=null && routes.offerUsb(incoming,pendingUsbAccess))) connect(incoming);
     }
 
     private String connectionFromIntent(Intent intent) {
@@ -236,10 +265,22 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     @Override public void onRefreshScreen(String initial, String errorMessage) { showConnectScreen(initial, errorMessage); }
     @Override public boolean isWebViewActive() { return webView != null; }
     @Override public String connectingUrl() { return probingUrl; }
+    @Override public boolean canWakeComputer(String record) {return !store.connectionProfile(record).wake.isEmpty() && !store.token(store.identityForUrl(record)).isEmpty() && !store.trustedPin("",store.identityForUrl(record)).isEmpty();}
+    @Override public void onWakeComputer(String record) {routes.wake(record);Toast.makeText(this,routes.wakeMessage(),Toast.LENGTH_LONG).show();}
+    @Override public boolean wakingComputer(String record) {return routes.waking(store.identityForUrl(record));}
+    @Override public String getConnectionRoutesState() {return routes==null?"{}":routes.state();}
+    @Override public void setAutomaticConnection(boolean enabled) {if(routes!=null) routes.automatic(enabled);}
+    @Override public void wakeComputer() {if(routes!=null) routes.wake(currentComputerIdentity);}
+    @Override public void completeConnectionRoute(WebView source,String request,String draft) {
+        if(source==webView && routes!=null && !routes.complete(request,draft)) try {
+            dispatchNativeUi(source,"plumelink-route-rejected",new org.json.JSONObject().put("request",request));
+        } catch(org.json.JSONException ignored) {}
+    }
 
     @Override public String currentBaseUrl() { return currentBaseUrl; }
     @Override public String expectedHost() { return expectedHost; }
     @Override public String currentComputerIdentity() { return currentComputerIdentity; }
+    @Override public void verifyCurrentComputer() {onVerifyComputer(currentBaseUrl);}
     @Override public boolean isActiveWebView(WebView view) { return view == webView; }
     @Override public void onBindIdentity(String url, String host, String stableId, String pin) { bindIdentity(url, host, stableId, pin); }
     @Override public void onReturnToConnect(String url, String message) { showConnectScreen(url, message); }
@@ -262,6 +303,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         runOnUiThread(() -> { if (session != null) session.languageChanged(); emitSharedFiles(false); });
     }
     @Override public String getSystemLanguage() { return getResources().getConfiguration().getLocales().toLanguageTags(); }
+    @Override public String getClockHourCycle() { return android.text.format.DateFormat.is24HourFormat(getApplicationContext()) ? "24" : "12"; }
     @Override public boolean hasMicrophonePermission() { return checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; }
     @Override public void scanPairingCode() { runOnUiThread(this::launchScanner); }
     @Override public boolean isAwaitingCertificateTrust() { return webClient != null && webClient.isAwaitingTrust(); }
@@ -325,6 +367,8 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     }
     @Override public void setImmersive(boolean enabled) { runOnUiThread(() -> setImmersiveNavigation(enabled)); }
     @Override public boolean isSystemDark() { return AppAppearance.systemDark(this); }
+    @Override public boolean getHideStatusBarPreference(){return getSharedPreferences("appearance",MODE_PRIVATE).getBoolean("hide_status_bar",false);}
+    @Override public void setHideStatusBarPreference(boolean hidden){getSharedPreferences("appearance",MODE_PRIVATE).edit().putBoolean("hide_status_bar",hidden).apply();runOnUiThread(()->setImmersiveNavigation(immersiveNavigation));}
     @Override public String getThemePreference() { return AppAppearance.preference(this); }
     @Override public void setThemePreference(String value) { AppAppearance.save(this, value); }
     @Override public void setAppearance(boolean dark) { runOnUiThread(() -> setSystemBars(dark)); }
@@ -388,6 +432,15 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         if (connectionKeepAliveRequested && activityResumed) requestTaskNotifications();
     }); }
     @Override public String getReceiveFolder() { return receiveFolderLabel(); }
+    @Override public boolean isHubLandscape() {return getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE;}
+    @Override public boolean getHubEnabled() {return store.hubEnabled();}
+    @Override public void setHubEnabled(boolean enabled) {store.setHubEnabled(enabled);}
+    @Override public String getHubLocalState(String identity) { return store.hubLocalState(identity); }
+    @Override public boolean saveHubLocalState(String identity, String value) { return store.saveHubLocalState(identity, value); }
+    @Override public String getHubCatalog(){return store.hubCatalog(currentComputerIdentity);}
+    @Override public boolean saveHubCatalog(String value){return store.saveHubCatalog(currentComputerIdentity,value);}
+    @Override public String getHubDocument() {return store.hubDocument(currentComputerIdentity);}
+    @Override public boolean saveHubDocument(String value) {return store.saveHubDocument(currentComputerIdentity,value);}
     @Override public String getMobilePreferences() { return store.mobilePreferences(currentComputerIdentity); }
     @Override public void setMobilePreferences(String value) { store.setMobilePreferences(currentComputerIdentity, value); }
     @Override public boolean hasReceiveFolder() {
@@ -475,37 +528,24 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         }
     }
 
+    private boolean immersiveNavigation;
     private void setImmersiveNavigation(boolean enabled) {
-        if (Build.VERSION.SDK_INT >= 30) {
-            android.view.WindowInsetsController bars = getWindow().getInsetsController();
-            if (bars != null) {
-                bars.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                if (enabled) bars.hide(android.view.WindowInsets.Type.navigationBars());
-                else bars.show(android.view.WindowInsets.Type.navigationBars());
-            }
-        } else {
-            View decor = getWindow().getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            if (enabled) flags |= View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-            else flags &= ~(View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-            decor.setSystemUiVisibility(flags);
-        }
+        immersiveNavigation=enabled;
+        AppWindowAppearance.immersive(getWindow(),enabled,getHideStatusBarPreference());
+        if (root != null) root.requestApplyInsets();
     }
 
     private void setSystemBars(boolean dark) {
-        int flags = getWindow().getDecorView().getSystemUiVisibility();
-        flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-        getWindow().getDecorView().setSystemUiVisibility(flags);
-        getWindow().setStatusBarColor(UiStyle.background(dark));
-        getWindow().setNavigationBarColor(dark ? Color.rgb(24, 28, 36) : Color.rgb(240, 242, 248));
-        if (root != null) root.setBackgroundColor(UiStyle.background(dark));
+        if (nativeRemoteUi != null) nativeRemoteUi.refreshWindowAppearance();
+        else AppWindowAppearance.apply(getWindow(), root, UiStyle.background(dark), dark ? Color.rgb(24, 28, 36) : Color.rgb(240, 242, 248));
+        setImmersiveNavigation(immersiveNavigation);
     }
 
     private void destroyWebView() {
         destroyWebView(true);
     }
     private void destroyWebView(boolean stopKeepAlive) {
+        HubArtworkCache.clear();
         cancelCurrentConnectionRecovery();
         recoveredDraft.clear();
         fileTransferAllowed = false;
@@ -516,6 +556,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         if (nativeRemoteUi != null) {
             nativeRemoteUi.destroy();
             nativeRemoteUi = null;
+            setSystemBars(AppAppearance.dark(this));
         }
         if (previous == null) return;
         if (stopKeepAlive) {
@@ -532,6 +573,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     }
 
     private void showConnectScreen(String initial, String errorMessage) {
+        if(routes!=null) routes.selected();
         abandonUpload();
         connectionGeneration++;
         cancelConnectionProbe();
@@ -562,15 +604,16 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     private String appVersionName() {
         try {
             String name = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            return name == null || name.isEmpty() ? "0.1.1" : name;
+            return name == null || name.isEmpty() ? "0.2.0" : name;
         } catch (Exception ignored) {
-            return "0.1.1";
+            return "0.2.0";
         }
     }
 
     private String currentSessionOwner() { return SessionIdentity.owner(currentBaseUrl,currentComputerIdentity,store.trustedPin(expectedHost,currentComputerIdentity)); }
     private void connect(String url) { connect(url, ""); }
     private void connect(String url, String requestedIdentity) {
+        if(routes!=null) routes.selected();
         cancelCurrentConnectionRecovery();
         recoveredDraft.clear();
         String usbAccess = EndpointUtils.isUsbEndpoint(url) ? url.equals(pendingPairUrl) && UsbAccess.validKey(pendingUsbAccess) ? pendingUsbAccess : store.usbAccess(url) : "";
@@ -671,6 +714,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     private void openSession(String url, String verifiedIdentity) { openSession(url, verifiedIdentity, null); }
     @SuppressLint({"SetJavaScriptEnabled", "SetTextI18n"})
     private void openSession(String url, String verifiedIdentity, String draft) {
+        currentTextDraft=draft==null?"":draft;
         synchronized (this) {
             if (!url.equals(pendingPairUrl)) {
                 pendingPairUrl = "";
@@ -700,6 +744,7 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         String storedId = store.storedIdentityOrEmpty(url);
         currentComputerIdentity = verifiedIdentity.matches("^[a-f0-9]{24}$") ? verifiedIdentity
             : (!storedId.isEmpty() ? storedId : url);
+        if(routes!=null) routes.selected();
         if (session != null) session.selectComputer(url,currentComputerIdentity,store.trustedPin(expectedHost,currentComputerIdentity),currentUsbAccess);
         root.removeAllViews();
 
@@ -771,10 +816,12 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
             if (source == null || webView != source || isDestroyed() || isFinishing()) return;
             try {
                 org.json.JSONObject state = new org.json.JSONObject(json);
+                String draft=state.optString("textDraft");if(LanRecovery.validDraft(draft)) currentTextDraft=draft;
                 String status = state.optString("sessionStatus");
-                if ("connected".equals(status) || "unpaired".equals(status)) clearConnectionDeadline();
+                if ("connected".equals(status) || "unpaired".equals(status) || "offline".equals(status)) clearConnectionDeadline();
                 if ("connected".equals(status) && !"connected".equals(connectionStatus)) store.rememberComputer(currentBaseUrl, currentComputerIdentity);
                 connectionStatus = status;
+                if(routes!=null) routes.changed();
                 if ("connected".equals(status) || "unpaired".equals(status)) cancelCurrentConnectionRecovery();
                 fileTransferAllowed = "connected".equals(status) && state.optBoolean("fileTransferAllowed");
                 if (nativeRemoteUi == null) nativeRemoteUi = new NativeRemoteUi(this, root, new NativeRemoteUi.Host() {
@@ -1257,17 +1304,19 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
     }
 
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
-        if (activityResumed && nativeRemoteUi != null && nativeRemoteUi.volumeKey(event)) return true;
+        if (activityResumed && nativeRemoteUi != null && (nativeRemoteUi.volumeKey(event) || nativeRemoteUi.hubPageKey(event))) return true;
         return super.dispatchKeyEvent(event);
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
+        if(focused)setImmersiveNavigation(immersiveNavigation);
         if (!focused && nativeRemoteUi != null) nativeRemoteUi.cancelVolumeKeys();
     }
 
     @Override
     protected void onPause() {
+        if(routes!=null) routes.foreground(false);
         cancelCurrentConnectionRecovery();
         inputEpoch = inputEpoch == Integer.MAX_VALUE ? 1 : inputEpoch + 1;
         activityResumed = false;
@@ -1360,7 +1409,9 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         super.onResume();
         inputEpoch = inputEpoch == Integer.MAX_VALUE ? 1 : inputEpoch + 1;
         activityResumed = true;
+        if(routes!=null) routes.foreground(true);
         bindSession();
+        restoreAutomaticRoute();
         if (session != null) session.attachControlHost(this, true);
         refreshReceiveDirectory();
         connectUi.setForeground(true);
@@ -1372,8 +1423,16 @@ public final class MainActivity extends Activity implements ConnectScreenUi.Host
         else if (hasShownConnectScreen) discovery.start();
     }
 
+    private void restoreAutomaticRoute() {
+        if(!activityResumed || session==null || webView==null) return;
+        String url=session.takeAutomaticRoute(currentComputerIdentity);
+        if(!url.isEmpty()) openSession(url,currentComputerIdentity,currentTextDraft);
+    }
+
     @Override
     protected void onDestroy() {
+        HubArtworkCache.clear();
+        if(routes!=null) routes.destroy();
         cancelCurrentConnectionRecovery();
         recoveredDraft.clear();
         recoveryProbes.shutdownNow();

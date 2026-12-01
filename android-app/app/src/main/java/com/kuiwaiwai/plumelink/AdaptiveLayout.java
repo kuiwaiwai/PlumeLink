@@ -46,7 +46,13 @@ final class AdaptiveLayout {
         int limit = Math.max(0, available);
         int step = Math.min(12, Math.max(0, (limit - 152) / 2));
         int largerSizes = requested <= 176 ? 2 : requested <= 208 ? 1 : 0;
-        return Math.min(requested, limit - largerSizes * step);
+        int preferred = Math.round(requested * Math.max(1f, Math.min(1.65f, limit / 320f)));
+        return Math.min(preferred, limit - largerSizes * step);
+    }
+
+    static int remoteRowDp(int width, int height, int base) {
+        float scale = Math.min(1.5f, Math.min(width, height) / 400f);
+        return Math.max(TOUCH_TARGET_DP, Math.round(base * Math.max(.88f, scale)));
     }
 
     static int fittingColumns(int availableWidth, int gap, int minCellWidth, int maxColumns) {

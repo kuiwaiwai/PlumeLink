@@ -29,3 +29,7 @@ The USB component comes from Google’s official Android Platform-Tools. Its ori
 VB-CABLE is provided by VB-Audio as donationware. The Windows installer includes the original official driver archive. Users can launch its setup from **Preferences → Phone microphone**. Use and redistribution remain subject to VB-Audio’s terms; the driver is not covered by PlumeLink’s MIT license. [VB-CABLE](https://vb-cable.com/) · [VB-Audio licensing terms](https://vb-audio.com/Services/licensing.htm)
 
 Support VB-Audio through donations or license purchases. For professional deployments where end users cannot individually identify or support VB-CABLE, distributors should purchase the corresponding licenses for their deployment count. [VB-Audio licensing information](https://vb-audio.com/Services/licensing.htm)
+
+## Example artwork
+
+The [companion sheets and animated GIF example](https://github.com/kuiwaiwai/plumelink/tree/main/docs/assets/examples) distributed with the source are collected from the internet. Copyright belongs to the original creators.

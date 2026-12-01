@@ -52,6 +52,18 @@
 !/QFastTransmission/Cargo.lock
 !/QFastTransmission/LICENSE
 !/QFastTransmission/THIRD_PARTY_NOTICES.md
+!/QFastTransmission/README.md
+!/QFastTransmission/README.zh-CN.md
+!/QFastTransmission/CONTRIBUTING.md
+!/QFastTransmission/SECURITY.md
+!/QFastTransmission/.gitignore
+!/QFastTransmission/rustfmt.toml
+!/QFastTransmission/docs/
+/QFastTransmission/docs/*
+!/QFastTransmission/docs/APPLICATION.md
+!/QFastTransmission/docs/DESIGN.md
+!/QFastTransmission/docs/INTEGRATION.md
+!/QFastTransmission/docs/PROTOCOL.md
 !/QFastTransmission/src/
 
 /docs/*
@@ -59,6 +71,7 @@
 !/docs/SECURITY.md
 !/docs/TROUBLESHOOTING.md
 !/docs/INTERFACE.md
+!/docs/HUB.md
 !/docs/assets/
 /docs/assets/*
 !/docs/assets/logo.png
@@ -75,6 +88,23 @@
 !/docs/assets/ui/android-dpad-landscape.png
 !/docs/assets/ui/android-touchpad-portrait.png
 !/docs/assets/ui/android-dpad-portrait.png
+!/docs/assets/ui/desktop-hub-editor.png
+!/docs/assets/ui/hub-widget-library.png
+!/docs/assets/ui/hub-board-portrait.png
+!/docs/assets/ui/hub-board-landscape.png
+!/docs/assets/ui/hub-showcase.gif
+!/docs/assets/examples/
+/docs/assets/examples/*
+!/docs/assets/examples/README.md
+!/docs/assets/examples/companions/
+/docs/assets/examples/companions/*
+!/docs/assets/examples/companions/Deepseek.webp
+!/docs/assets/examples/companions/Hanbao.webp
+!/docs/assets/examples/companions/Qwen.webp
+!/docs/assets/examples/companions/Yuexinmao.webp
+!/docs/assets/examples/images/
+/docs/assets/examples/images/*
+!/docs/assets/examples/images/xiaozhangyu.gif
 
 # Dependency caches, generated resources and machine-local tooling.
 node_modules/
@@ -160,3 +190,17 @@ prefs.json
 preferences.json
 preferences.json.*
 google-services.json
+
+**/hub-layouts.json
+
+# Local reports, profiling captures and personal HuB exports.
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+*.trace
+*.heapsnapshot
+*.cpuprofile
+*.plumelink-hub.json
+pet-assets/
+image-assets/

@@ -2,6 +2,11 @@ mod audio;
 mod files;
 mod input;
 mod usb_access;
+mod hub_plans;
+mod hub_exchange;
+mod hub_av;
+mod pet_assets;
+mod image_assets;
 use audio::upgrade_microphone;
 use files::{resumable_upload, send_file};
 use input::upgrade;
@@ -77,6 +82,12 @@ pub struct SharedContext {
     connection_slots: Arc<Semaphore>,
     application_slots: Arc<Semaphore>,
     application_icon_slots: Arc<Semaphore>,
+    hub: Arc<crate::hub::Monitor>,
+    hub_av: crate::hub_av::Monitor,
+    hub_slots: Arc<Semaphore>,
+    hub_layout_slots: Arc<Semaphore>,
+    connection_info_slots: Arc<Semaphore>,
+    connection_info_cache: Mutex<Option<(String, Instant, serde_json::Value)>>,
     control_request: Mutex<Option<ControlRequest>>,
     recent_control: Mutex<Option<(String, Instant)>>,
     uploads: crate::resumable::Uploads,
@@ -711,6 +722,12 @@ impl Server {
             connection_slots: Arc::new(Semaphore::new(64)),
             application_slots: Arc::new(Semaphore::new(1)),
             application_icon_slots: Arc::new(Semaphore::new(1)),
+            hub: Arc::new(crate::hub::Monitor::default()),
+            hub_av: crate::hub_av::Monitor::default(),
+            hub_slots: Arc::new(Semaphore::new(1)),
+            hub_layout_slots: Arc::new(Semaphore::new(2)),
+            connection_info_slots: Arc::new(Semaphore::new(1)),
+            connection_info_cache: Mutex::new(None),
             control_request: Mutex::new(None),
             recent_control: Mutex::new(None),
             uploads: crate::resumable::Uploads::with_history(files.received.clone()),
@@ -735,8 +752,19 @@ impl Server {
         tokio::spawn(async move {
             loop {
                 tokio::select! {
-                    _ = cleanup_stop.changed() => { cleanup.uploads.clear(); break; },
-                    _ = tokio::time::sleep(Duration::from_secs(30)) => cleanup.uploads.prune(|owner| cleanup.store.lock().unwrap().get().devices.iter().any(|d| d.id == owner && d.permissions.files)),
+                    _ = cleanup_stop.changed() => {
+                        cleanup.uploads.clear();
+                        let hub=cleanup.store.lock().unwrap().hub.clone();
+                        let exchange=hub.lock().unwrap().exchange.clone();
+                        let _=tokio::task::spawn_blocking(move||exchange.lock().unwrap().clear()).await;
+                        break;
+                    },
+                    _ = tokio::time::sleep(Duration::from_secs(30)) => {
+                        cleanup.uploads.prune(|owner| cleanup.store.lock().unwrap().get().devices.iter().any(|d| d.id == owner && d.permissions.files));
+                        let (hub,permitted)={let store=cleanup.store.lock().unwrap();(store.hub.clone(),store.get().devices.into_iter().filter(|d|d.permissions.input||d.permissions.text).map(|d|d.id).collect())};
+                        let exchange=hub.lock().unwrap().exchange.clone();
+                        let _=tokio::task::spawn_blocking(move||exchange.lock().unwrap().prune(&permitted)).await;
+                    },
                 }
             }
         });
@@ -1043,6 +1071,59 @@ async fn http(
                 StatusCode::OK,
                 serde_json::json!({"connected":ctx.connected(),"connectedCount":ctx.connected_count(),"deviceId":device.id,"deviceName":device.name,"permissions":device.permissions}),
             )
+        } else if path=="/api/hub/exchange"||path.starts_with("/api/hub/exchange/") {
+            hub_exchange::serve(ctx.clone(),token.to_string(),device.id.clone(),request).await
+        } else if (path=="/api/hub/layouts"&&method==Method::GET)||(path=="/api/hub/layouts/import"&&method==Method::POST) {
+            hub_plans::serve(ctx.clone(),token.to_string(),device.id.clone(),request).await
+        } else if path == "/api/hub/media" && method == Method::POST {
+            hub_av::control(ctx.clone(),token.to_owned(),request).await
+        } else if path == "/api/hub/av" && method == Method::GET {
+            hub_av::status(&ctx,token)
+        } else if path.starts_with("/api/hub/images/") && method == Method::GET {
+            image_assets::serve(ctx.clone(), token.to_owned(), path.trim_start_matches("/api/hub/images/").to_owned()).await
+        } else if path.starts_with("/api/hub/pets/") && method == Method::GET {
+            pet_assets::serve(ctx.clone(), token.to_owned(), path.trim_start_matches("/api/hub/pets/").to_owned()).await
+        } else if path.starts_with("/api/hub/artwork/") && method == Method::GET {
+            hub_av::artwork(&ctx,token,path.trim_start_matches("/api/hub/artwork/"))
+        } else if path == "/api/hub/status" && method == Method::GET {
+            if !device.permissions.input {return error(StatusCode::FORBIDDEN,"此设备没有遥控权限");}
+            let monitor = ctx.hub.clone();
+            let result = tokio::time::timeout(Duration::from_secs(2), async {
+                let permit = ctx.hub_slots.clone().acquire_owned().await.ok()?;
+                if let Some(value) = monitor.cached() {
+                    return Some(value);
+                }
+                tokio::task::spawn_blocking(move || {
+                    let _permit = permit;
+                    monitor.snapshot()
+                }).await.ok()?.ok()
+            }).await;
+            if ctx.stopped() || !ctx.pairing.lock().unwrap().device(token).is_some_and(|d|d.permissions.input) {return error(StatusCode::FORBIDDEN,"连接已失效");}
+            match result {Ok(Some(value))=>json(StatusCode::OK,value),_=>error(StatusCode::SERVICE_UNAVAILABLE,"无法读取电脑状态")}
+        } else if path == "/api/connection-info" && method == Method::GET {
+            if !device.permissions.input { return error(StatusCode::FORBIDDEN, "此设备没有遥控权限"); }
+            let preferences = ctx.store.lock().unwrap().get();
+            let cache_key=format!("{}:{}:{}",preferences.installation_id,preferences.service_port,preferences.address);
+            let cached=ctx.connection_info_cache.lock().unwrap().as_ref()
+                .filter(|(key,at,_)|key==&cache_key&&at.elapsed()<Duration::from_secs(10)).map(|(_,_,value)|value.clone());
+            if let Some(value)=cached {return json(StatusCode::OK,value);}
+            let Ok(permit)=ctx.connection_info_slots.clone().try_acquire_owned() else {return error(StatusCode::SERVICE_UNAVAILABLE,"正在读取连接信息，请稍后重试");};
+            let identity = preferences.installation_id;
+            let info = tokio::time::timeout(Duration::from_secs(3), tokio::task::spawn_blocking(move || {
+                let _permit=permit;
+                crate::network::connection_info(&identity, preferences.service_port, &preferences.address)
+            })).await;
+            if ctx.stopped() { return error(StatusCode::SERVICE_UNAVAILABLE,"连接已失效"); }
+            if !ctx.pairing.lock().unwrap().device(token).is_some_and(|d|d.permissions.input) {
+                return error(StatusCode::FORBIDDEN,"此设备没有遥控权限");
+            }
+            match info {
+                Ok(Ok(Ok(value))) => {
+                    *ctx.connection_info_cache.lock().unwrap()=Some((cache_key,Instant::now(),value.clone()));
+                    json(StatusCode::OK,value)
+                },
+                _ => error(StatusCode::SERVICE_UNAVAILABLE,"无法读取连接信息，请稍后重试"),
+            }
         } else if path == "/api/device/name" && method == Method::POST {
             #[derive(serde::Deserialize)]
             #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -1232,6 +1313,87 @@ mod endpoint_tests {
     impl crate::control::Native for NoInput {
         fn execute(&mut self,_:&crate::protocol::Command)->Result<(),String> {Err("input disabled".into())}
         fn release(&mut self)->Result<(),String> {Ok(())}
+    }
+    #[tokio::test]
+    async fn hub_layouts_require_pairing_preserve_revisions_and_recheck_permissions(){
+        let controller=Controller::start(||Ok(Box::new(NoInput))).unwrap();let store=crate::preferences::Store::memory();
+        let mut server=Server::start_with_store(std::net::Ipv4Addr::LOCALHOST,0,controller.clone(),store.clone()).await.unwrap();let client=reqwest::Client::builder().no_proxy().build().unwrap();let url=format!("{}/api/hub/layouts",server.context.origin);
+        assert_eq!(client.get(&url).send().await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        let paired:serde_json::Value=client.post(format!("{}/api/pair",server.context.origin)).json(&serde_json::json!({"code":server.context.code()})).send().await.unwrap().json().await.unwrap();let token=paired["token"].as_str().unwrap();
+        let response=client.get(&url).bearer_auth(token).send().await.unwrap();assert_eq!(response.status(),StatusCode::OK);let etag=response.headers()["etag"].to_str().unwrap().to_string();
+        assert_eq!(client.get(&url).bearer_auth(token).header("if-none-match",&etag).send().await.unwrap().status(),StatusCode::NOT_MODIFIED);
+        let cases:serde_json::Value=serde_json::from_str(include_str!("../../shared/hub/cases.json")).unwrap();let body=serde_json::json!({"name":"Phone layout","document":cases[0]["document"]});
+        let imported:serde_json::Value=client.post(format!("{url}/import")).bearer_auth(token).json(&body).send().await.unwrap().json().await.unwrap();assert_eq!(imported["library"]["revision"],1);
+        let repeated:serde_json::Value=client.post(format!("{url}/import")).bearer_auth(token).json(&body).send().await.unwrap().json().await.unwrap();assert_eq!(repeated,imported);
+        assert_eq!(client.post(format!("{url}/import")).bearer_auth(token).json(&serde_json::json!({"name":"Unsafe","document":cases[6]["document"]})).send().await.unwrap().status(),StatusCode::CONFLICT);
+        assert_eq!(store.lock().unwrap().hub.lock().unwrap().read().unwrap().revision,1);
+        let response=client.get(&url).bearer_auth(token).send().await.unwrap();let published_tag=response.headers()["etag"].to_str().unwrap().to_string();
+        {let hub=store.lock().unwrap().hub.clone();let mut hub=hub.lock().unwrap();let mut local=hub.read().unwrap();local.plans[0].name="Private local edit".into();hub.save_local(local.revision,local.plans).unwrap();}
+        assert_eq!(client.get(&url).bearer_auth(token).header("if-none-match",&published_tag).send().await.unwrap().status(),StatusCode::NOT_MODIFIED);
+        let published:serde_json::Value=client.get(&url).bearer_auth(token).send().await.unwrap().json().await.unwrap();assert_eq!(published["plans"][0]["name"],"Phone layout");
+        let repeated:serde_json::Value=client.post(format!("{url}/import")).bearer_auth(token).json(&body).send().await.unwrap().json().await.unwrap();assert_eq!(repeated,imported);
+        let device=server.context.pairing.lock().unwrap().device(token).unwrap();store.lock().unwrap().update(|p|{let d=p.devices.iter_mut().find(|d|d.id==device.id).unwrap();d.permissions.input=false;d.permissions.text=false;}).unwrap();
+        assert_eq!(client.get(&url).bearer_auth(token).header("if-none-match",etag).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        assert_eq!(client.post(format!("{url}/import")).bearer_auth(token).json(&body).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        server.stop().await;controller.shutdown();
+    }
+    #[tokio::test]
+    async fn connection_metadata_requires_pairing_and_remote_permission() {
+        let controller=Controller::start(||Ok(Box::new(NoInput))).unwrap();
+        let store=crate::preferences::Store::memory();
+        let mut server=Server::start_with_store(std::net::Ipv4Addr::LOCALHOST,0,controller.clone(),store.clone()).await.unwrap();
+        let client=reqwest::Client::builder().no_proxy().build().unwrap();
+        let url=format!("{}/api/connection-info",server.context.origin);
+        assert_eq!(client.get(&url).send().await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        let paired:serde_json::Value=client.post(format!("{}/api/pair",server.context.origin))
+            .json(&serde_json::json!({"code":server.context.code()})).send().await.unwrap().json().await.unwrap();
+        let token=paired["token"].as_str().unwrap();
+        let hub_url=format!("{}/api/hub/status",server.context.origin);
+        let av_url=format!("{}/api/hub/av",server.context.origin);
+        let media_url=format!("{}/api/hub/media",server.context.origin);
+        assert_eq!(client.post(&media_url).json(&serde_json::json!({"session":"bad","action":"pause"})).send().await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        assert_eq!(client.post(&media_url).bearer_auth(token).json(&serde_json::json!({"session":"bad","action":"pause"})).send().await.unwrap().status(),StatusCode::BAD_REQUEST);
+        let invalid_item = client.post(&media_url).bearer_auth(token)
+            .header("x-plumelink-media-item", "invalid")
+            .json(&serde_json::json!({"session":"a".repeat(32),"action":"pause"}))
+            .send().await.unwrap();
+        assert_eq!(invalid_item.status(), StatusCode::BAD_REQUEST);
+        let art_url=format!("{}/api/hub/artwork/{}",server.context.origin,"a".repeat(32));
+        assert_eq!(client.get(&av_url).send().await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        assert_eq!(client.get(&art_url).send().await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        let av=client.get(&av_url).bearer_auth(token).send().await.unwrap();assert_eq!(av.status(),StatusCode::OK);
+        let item_present = av.headers().contains_key("x-plumelink-media-item");
+        let av:serde_json::Value=av.json().await.unwrap();assert_eq!(av["version"],1);assert!(av["media"]["state"].is_string());assert!(av["volume"]["state"].is_string());
+        assert_eq!(item_present, av["media"]["state"] == "ready");
+        assert!(av["media"].get("item").is_none());
+        assert_eq!(client.get(&art_url).bearer_auth(token).send().await.unwrap().status(),StatusCode::NOT_FOUND);
+        assert_eq!(client.get(&hub_url).send().await.unwrap().status(),StatusCode::UNAUTHORIZED);
+        let (first, second) = tokio::join!(
+            client.get(&hub_url).bearer_auth(token).send(),
+            client.get(&hub_url).bearer_auth(token).send()
+        );
+        let telemetry = first.unwrap();
+        assert_eq!(telemetry.status(), StatusCode::OK);
+        assert_eq!(second.unwrap().status(), StatusCode::OK);
+        let telemetry:serde_json::Value=telemetry.json().await.unwrap();assert_eq!(telemetry["version"],1);assert!(telemetry["metrics"].is_object());assert!(!telemetry.to_string().contains(token));
+        let response=client.get(&url).bearer_auth(token).send().await.unwrap();
+        assert_eq!(response.status(),StatusCode::OK);
+        let info:serde_json::Value=response.json().await.unwrap();
+        assert_eq!(info["identity"],store.lock().unwrap().get().installation_id);
+        assert!(info["wireless"].as_array().unwrap().len()<=8);
+        assert!(info["wake"].as_array().unwrap().len()<=8);
+        assert!(!info.to_string().contains(token));
+        let device=server.context.pairing.lock().unwrap().device(token).unwrap();
+        let mut permissions=device.permissions;permissions.input=false;
+        store.lock().unwrap().update(|p| {
+            p.devices.iter_mut().find(|d|d.id==device.id).unwrap().permissions=permissions;
+        }).unwrap();
+        assert_eq!(client.get(&url).bearer_auth(token).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        assert_eq!(client.get(&hub_url).bearer_auth(token).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        assert_eq!(client.get(&av_url).bearer_auth(token).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        assert_eq!(client.get(&art_url).bearer_auth(token).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        assert_eq!(client.post(&media_url).bearer_auth(token).json(&serde_json::json!({"session":"bad","action":"pause"})).send().await.unwrap().status(),StatusCode::FORBIDDEN);
+        server.stop().await;controller.shutdown();
     }
     #[tokio::test]
     async fn usb_port_history_rejects_forced_old_candidates_and_survives_server_recreation() {

@@ -1,0 +1,5 @@
+import {expect,it} from 'vitest';
+import cases from '../shared/hub/media-cases.json';
+import {mediaRegions,mediaInformation} from '../shared/hub/media-layout';
+it.each(cases)('uses semantic regions for $name',sample=>{const r=mediaRegions(sample.width,sample.height,sample.count,sample.layout,sample.focus);const flat={side:r.side,infoWidth:r.info.width,infoHeight:r.info.height,keyX:r.keys.x,keyY:r.keys.y,keyWidth:r.keys.width,keyHeight:r.keys.height};expect(flat).toEqual(sample.expected);});
+it('keeps cover, copy and progress in independent non-overlapping slots',()=>{for(const width of [80,120,180,320,640])for(const height of [40,80,120,200,320]){const r=mediaInformation(width,height,true,true,true,true);expect(r.copy.width).toBeGreaterThanOrEqual(0);expect(r.copy.x+r.copy.width).toBeLessThanOrEqual(width);expect(r.copy.y+r.copy.height+(r.time?r.time+8:0)).toBeLessThanOrEqual(height);if(r.cover){expect(r.cover).toBeLessThanOrEqual(width);expect(r.cover).toBeLessThanOrEqual(height);}if(r.artistVisible)expect(r.copy.height).toBeGreaterThanOrEqual(44);if(r.sourceVisible)expect(r.copy.height).toBeGreaterThanOrEqual(44);}});

@@ -13,10 +13,12 @@ import java.util.HashMap;
 final class NativeIcon extends Drawable {
     private static final HashMap<String, Path> PATHS = new HashMap<>();
     private final Path path;
+    private final int intrinsicSize;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private NativeIcon(Path path, int color, int size) {
         this.path = path;
+        intrinsicSize=size;
         paint.setColor(color);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1.8f);
@@ -68,12 +70,26 @@ final class NativeIcon extends Drawable {
         canvas.restore();
     }
 
+    @Override public int getIntrinsicWidth(){return intrinsicSize;}
+    @Override public int getIntrinsicHeight(){return intrinsicSize;}
     @Override public void setAlpha(int value) { paint.setAlpha(value); }
     @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
     @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 
     private static String data(String id) {
         switch (id) {
+            case "square": return "M4 4h16v16H4Z";
+            case "browser": return "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M3 12h18 M12 3c-4 4-4 14 0 18c4-4 4-14 0-18";
+            case "terminal": return "M4 4h16v16H4Z M7 8l4 4-4 4 M13 16h4";
+            case "music": return "M9 18V5l12-2v13 M9 8l12-2 M9 18a3 3 0 1 1 -6 0a3 3 0 1 1 6 0 M21 16a3 3 0 1 1 -6 0a3 3 0 1 1 6 0";
+            case "scissors": return "M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M8 8l12 12 M8 16L20 4";
+            case "disc": return "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0 M7 7l1 1 M16 16l1 1";
+            case "copy": return "M9 9h12v12H9Z M5 15H3V3h12v2";
+            case "paste": return "M9 4H5v17h14V4h-4 M9 2h6v5H9Z";
+            case "clock": return "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M12 6v6l4 2";
+            case "text": return "M4 5h16 M12 5v14 M8 19h8 M4 5v3 M20 5v3";
+            case "hub-done": return "M5 12l4 4L19 6";
+            case "hub-plus": return "M12 5v14 M5 12h14";
             case "alert-circle": return "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M12 8v4 M12 16h.01";
             case "check-circle": return "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0 M9 12l2 2 4-4";
             case "check": return "M6 12l4 4 8-8";
@@ -99,6 +115,7 @@ final class NativeIcon extends Drawable {
             case "previous": return "M19 20 9 12l10-8z M5 19V5";
             case "nexttrack": return "m5 4 10 8-10 8z M19 5v14";
             case "stop": return "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z";
+            case "pause": return "M6 4h4v16H6z M14 4h4v16h-4z";
             case "play": return "M5 5a2 2 0 0 1 3.008 -1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z";
             case "next": return "M0 0 m9 18 6-6-6-6";
             case "focus": return "M15 3h6v6 M0 0 m21 3-7 7 M0 0 m3 21 7-7 M9 21H3v-6";

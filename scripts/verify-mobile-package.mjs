@@ -1,4 +1,3 @@
-// Release resource and real pairing smoke test. Does not send mouse/text/volume commands.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { basename, resolve } from 'node:path';

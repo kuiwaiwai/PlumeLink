@@ -64,12 +64,13 @@ final class NativeMicrophoneUi {
         private final NativeIcon.Cache glyph = new NativeIcon.Cache(), lockGlyph = new NativeIcon.Cache();
         private boolean locked, stopping, dark, recording, tablet, iconOnly;
         private int progress;
-        private int idleIconColor;
+        private int idleIconColor, iconSize;
         private int lastFill = Integer.MIN_VALUE;
 
         Key() { super(context); }
         @Override public CharSequence getAccessibilityClassName() { return Button.class.getName(); }
-        void update(JSONObject state, boolean night, boolean wideTablet, int idleIconColor, boolean iconOnly) {
+        void update(JSONObject state, boolean night, boolean wideTablet, int idleIconColor, boolean iconOnly, int iconSize) {
+            this.iconSize = iconSize;
             this.iconOnly = iconOnly;
             dark = night;
             this.idleIconColor = idleIconColor;
@@ -88,11 +89,11 @@ final class NativeMicrophoneUi {
             canvas.save();
             if (!iconOnly) canvas.translate(0, NativeRemoteUi.centeredStackOffset(this));
             float x = getWidth() / 2f;
-            float y = iconOnly ? getHeight() / 2f : getPaddingTop() - dp(5) - dp(22) / 2f;
+            float y = iconOnly ? getHeight() / 2f : getPaddingTop() - dp(5) - dp(iconSize) / 2f;
             int color = stopping || locked || recording ? getCurrentTextColor() : idleIconColor;
-            icon(canvas, glyph, stopping ? "mic-off" : "mic", color, x, y, 22);
-            if (locked && !stopping) icon(canvas, lockGlyph, "lock", color, x + dp(14), y - dp(10), 11);
-            ring(canvas, brush, x, y, 19, color, progress);
+            icon(canvas, glyph, stopping ? "mic-off" : "mic", color, x, y, iconSize);
+            if (locked && !stopping) icon(canvas, lockGlyph, "lock", color, x + dp(iconSize * .6f), y - dp(iconSize * .45f), 11);
+            ring(canvas, brush, x, y, iconSize / 2 + 8, color, progress);
             super.onDraw(canvas);
             canvas.restore();
         }

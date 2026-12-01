@@ -64,7 +64,11 @@ export const languageOptions = computed(() => [
 ]);
 
 export function t(key: keyof typeof english, ...args: unknown[]): string {
-  const pattern = locale.value === "en" ? english[key] : locale.value === "zh-TW" ? traditional[key] : key;
+  return tForLocale(key,locale.value,...args);
+}
+export function tForLocale(key:keyof typeof english,language:string,...args:unknown[]):string {
+  const selected=language==='en'||language==='zh-CN'||language==='zh-TW'?language:resolveLocale([language]);
+  const pattern = (selected === "en" ? english[key] : selected === "zh-TW" ? traditional[key] : key) ?? key;
   return pattern.replace(/\{(\d+)\}/g, (_, index: string) => String(args[Number(index)]));
 }
 type MessageKey = keyof typeof english;

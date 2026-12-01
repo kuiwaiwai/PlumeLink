@@ -6,7 +6,7 @@ let revision = 0;
 let stateRequest = 0;
 const INVOKE_TIMEOUT_MS = 15_000;
 class StaleStateError extends Error { stale = true; }
-async function invokeWithTimeout<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+export async function invokeWithTimeout<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([

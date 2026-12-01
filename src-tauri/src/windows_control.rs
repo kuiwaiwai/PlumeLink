@@ -611,6 +611,7 @@ impl WindowsControl {
                     .map_err(|e| e.to_string())
                 }
             }
+            Command::VolumeSet { level, endpoint } => crate::hub_av::set_volume(*level,endpoint),
             Command::Switch { action } => match action {
                 Switch::Confirm => self.release_alt(Some(self.active_session)),
                 Switch::Cancel => {

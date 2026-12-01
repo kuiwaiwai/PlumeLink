@@ -1,0 +1,7 @@
+[
+ {"width":160,"height":160,"scale":1,"presentation":"ring","caption":true,"percent":48,"expected":{"ring":true,"caption":30,"number":124,"chart":0,"gap":6}},
+ {"width":160,"height":80,"scale":1,"presentation":"ring","caption":true,"percent":48,"expected":{"ring":false,"caption":20,"number":40,"chart":8,"gap":6}},
+ {"width":80,"height":50,"scale":1,"presentation":"history","caption":true,"percent":80,"expected":{"ring":false,"caption":0,"number":32,"chart":12,"gap":6}},
+ {"width":180,"height":40,"scale":1,"presentation":"value","caption":false,"percent":48,"expected":{"ring":false,"caption":0,"number":40,"chart":0,"gap":6}},
+ {"width":120,"height":110,"scale":1.3,"presentation":"ring","caption":true,"percent":48,"expected":{"ring":false,"caption":27.5,"number":62.5,"chart":8,"gap":6}}
+]

@@ -1,0 +1,118 @@
+[
+  {
+    "name": "default layout has a fixed light palette",
+    "dark": false,
+    "expected": {
+      "dark": false,
+      "canvas": "#f4f7fb",
+      "accent": "#2563eb",
+      "radius": 18,
+      "gap": 6
+    }
+  },
+  {
+    "name": "night stays dark in a light app",
+    "dark": false,
+    "appearance": {
+      "preset": "night",
+      "density": "standard"
+    },
+    "expected": {
+      "dark": true,
+      "canvas": "#0c1b18",
+      "accent": "#93d4b6",
+      "radius": 24,
+      "gap": 8
+    }
+  },
+  {
+    "name": "paper stays light in a dark app",
+    "dark": true,
+    "appearance": {
+      "preset": "paper",
+      "density": "compact"
+    },
+    "expected": {
+      "dark": false,
+      "canvas": "#eee3d4",
+      "radius": 28,
+      "gap": 8,
+      "insetOffset": -2
+    }
+  },
+  {
+    "name": "studio keeps its fixed light palette",
+    "dark": true,
+    "appearance": {
+      "preset": "studio",
+      "density": "relaxed"
+    },
+    "expected": {
+      "dark": false,
+      "canvas": "#dce7f5",
+      "gap": 12,
+      "insetOffset": 2
+    }
+  },
+  {
+    "name": "square corners and explicit spacing survive density",
+    "dark": false,
+    "appearance": {
+      "preset": "mono",
+      "density": "relaxed",
+      "gap": 4,
+      "cornerRadius": 0
+    },
+    "expected": {
+      "radius": 0,
+      "gap": 4
+    }
+  },
+  {
+    "name": "white custom canvas retains readable bare text",
+    "dark": true,
+    "appearance": {
+      "preset": "night",
+      "density": "standard",
+      "canvasColor": "#ffffff",
+      "accentColor": "#eeeeee"
+    },
+    "expected": {
+      "canvas": "#ffffff",
+      "canvasInk": "#111111",
+      "onAccent": "#17362b"
+    }
+  },
+  {
+    "name": "board text overrides apply to filled and transparent surfaces",
+    "dark": false,
+    "appearance": {
+      "preset": "paper",
+      "density": "standard",
+      "textColor": "#123456",
+      "mutedColor": "#876543"
+    },
+    "expected": {
+      "ink": "#123456",
+      "muted": "#876543",
+      "canvasInk": "#123456",
+      "canvasMuted": "#876543"
+    }
+  },
+  {
+    "name": "custom surface replaces all tones and keeps text readable",
+    "dark": false,
+    "appearance": {
+      "preset": "pastel",
+      "density": "standard",
+      "surfaceColor": "#111111",
+      "custom": true
+    },
+    "expected": {
+      "surface": "#111111",
+      "customSurface": true,
+      "ink": "#ffffff",
+      "muted": "#ffffff"
+    }
+  }
+]

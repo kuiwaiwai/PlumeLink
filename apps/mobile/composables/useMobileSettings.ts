@@ -18,6 +18,8 @@ export function useMobileSettings(
   const savedSensitivity = Number(storage.getItem("plumelink-sensitivity") || "1.5");
   const sensitivity = ref(Number.isFinite(savedSensitivity) ? Math.min(3, Math.max(0.5, savedSensitivity)) : 1.5);
   const keepAwake = ref(storage.getItem("plumelink-keep-awake") !== "false");
+  const hideStatusBar=ref(android?.getHideStatusBarPreference?.()??storage.getItem('plumelink-hide-status-bar')==='true');
+  const hubFullscreen=ref(false);
   const nativeKeepAlive = android?.getKeepAlivePreference?.();
   const previousKeepAlive = storage.getItem("plumelink-keep-alive");
   const keepAlive = ref((nativeKeepAlive || previousKeepAlive) !== "false");
@@ -79,7 +81,9 @@ export function useMobileSettings(
       }
     }
   } catch {}
-  const immersive = computed(() => focusMode.value && destination.value === "remote");
+  const immersive = computed(() => focusMode.value && destination.value === "remote" || hubFullscreen.value&&destination.value==='hub');
+  watch(destination,next=>{if(next!=='hub')hubFullscreen.value=false;},{flush:'sync'});
+  watch(hideStatusBar,hidden=>{storage.setItem('plumelink-hide-status-bar',String(hidden));android?.setHideStatusBarPreference?.(hidden);},{immediate:true});
 
   const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
   const systemDarkEnabled = ref(android?.isSystemDark?.() ?? systemDark.matches);
@@ -174,6 +178,8 @@ export function useMobileSettings(
     },
     sensitivity,
     keepAwake,
+    hideStatusBar,
+    hubFullscreen,
     keepAlive,
     haptics,
     hardwareVolume,

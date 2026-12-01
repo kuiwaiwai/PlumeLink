@@ -12,6 +12,12 @@ pub struct Address {
     pub address: String,
     #[serde(rename = "virtual")]
     pub virtual_adapter: bool,
+    #[serde(skip)]
+    mac: Vec<u8>,
+    #[serde(skip)]
+    prefix: u8,
+    #[serde(skip)]
+    wired: bool,
 }
 pub fn addresses() -> Result<Vec<Address>, String> {
     unsafe {
@@ -63,6 +69,9 @@ pub fn addresses() -> Result<Vec<Address>, String> {
                                     name: name.clone(),
                                     address: ip.to_string(),
                                     virtual_adapter,
+                                    mac: item.PhysicalAddress[..(item.PhysicalAddressLength as usize).min(item.PhysicalAddress.len())].to_vec(),
+                                    prefix: address.OnLinkPrefixLength,
+                                    wired: item.IfType == 6,
                                 });
                             }
                         }
@@ -75,5 +84,48 @@ pub fn addresses() -> Result<Vec<Address>, String> {
             return Ok(result);
         }
         Err("网卡地址持续变化，请稍后重试".into())
+    }
+}
+
+pub fn connection_info(identity: &str, port: u16, binding: &str) -> Result<serde_json::Value, String> {
+    let rows = addresses()?;
+    let mut wireless = Vec::new();
+    let mut wake = Vec::new();
+    for row in rows {
+        let Ok(ip) = row.address.parse::<Ipv4Addr>() else { continue };
+        if !ip.is_private() || row.virtual_adapter && binding != row.address { continue; }
+        if binding.is_empty() || binding == "0.0.0.0" || binding == row.address {
+            let url = format!("https://{ip}:{port}");
+            if !wireless.contains(&url) && wireless.len() < 8 { wireless.push(url); }
+        }
+        if wake.len() < 8 && !row.virtual_adapter && wake_eligible(ip, &row.mac, row.prefix, row.wired) {
+            let mac = row.mac.iter().map(|v| format!("{v:02X}")).collect::<Vec<_>>().join(":");
+            wake.push(serde_json::json!({"address":ip.to_string(),"prefix":row.prefix,"mac":mac}));
+        }
+    }
+    Ok(serde_json::json!({"identity":identity,"wireless":wireless,"wake":wake}))
+}
+
+fn wake_eligible(ip: Ipv4Addr, mac: &[u8], prefix: u8, wired: bool) -> bool {
+    ip.is_private() && wired && (8..=30).contains(&prefix) && mac.len() == 6
+        && mac[0] & 1 == 0 && mac.iter().any(|v| *v != 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn wake_targets_require_a_wired_private_broadcast_network_and_unicast_mac() {
+        let ip = Ipv4Addr::new(192,168,1,5);
+        assert!(wake_eligible(ip, &[2,1,2,3,4,5], 24, true));
+        assert!(!wake_eligible(ip, &[2,1,2,3,4,5], 24, false));
+        assert!(!wake_eligible(ip, &[2,1,2,3,4,5], 32, true));
+        assert!(!wake_eligible(ip, &[0;6], 24, true));
+        assert!(!wake_eligible(ip, &[255;6], 24, true));
+        assert!(!wake_eligible(Ipv4Addr::new(8,8,8,8), &[2,1,2,3,4,5],24,true));
+        let row=Address{name:"LAN".into(),address:ip.to_string(),virtual_adapter:false,mac:vec![2,1,2,3,4,5],prefix:24,wired:true};
+        let json=serde_json::to_value(row).unwrap();
+        assert_eq!(json.as_object().unwrap().len(),3);
+        assert!(json.get("mac").is_none());
     }
 }

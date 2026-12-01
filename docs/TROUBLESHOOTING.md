@@ -1,6 +1,6 @@
 # Troubleshooting
 
-[Overview](../README.md) · [Devices and permissions](SECURITY.md) · [Microphone and files](REMOTE-AUDIO-TRANSFERS.md)
+[Overview](../README.md) · [User guide](INTERFACE.md) · [HuB](HUB.md) · [Devices and permissions](SECURITY.md) · [Microphone and files](REMOTE-AUDIO-TRANSFERS.md)
 
 ## USB connection
 
@@ -68,13 +68,31 @@ You can return to the PC list and choose another computer even if the previous o
 
 ## Quick launch fails or has no confirmed result
 
-If an app or folder moved or was deleted, update it under **Preferences → Remote control settings → PC shortcuts** on Windows and refresh the phone’s list. An unconfirmed result means you should check whether it opened on the PC before retrying; the launch is not automatically repeated.
+If an app or folder moved or was deleted, update it under **Preferences → PC shortcuts** on Windows and refresh the phone’s list. An unconfirmed result means you should check whether it opened on the PC before retrying; the launch is not automatically repeated.
 
 You can close the sheet while a launch is pending. Another pending request may require waiting. Requests cancelled or timed out during preparation do not run later; a request already handed to Windows may need its result checked. A failed status check does not prevent refreshing the list or require restarting the app.
 
-## PC wakes from sleep
+## Wake PC or automatic switching fails
+
+To wake a saved PC from the phone, connect it once while awake, then use **Wake PC** in its menu or connection panel. Both devices must be on the same local network. The PC normally needs Ethernet, standby power and Wake-on-LAN enabled in firmware and its Windows network-adapter settings. A timeout means no verified response arrived; check those settings and the network cable before retrying. Router isolation and some power states can prevent waking. If Windows is already awake, check that PlumeLink is running with wireless connections enabled. **Start at Windows sign-in** helps restore connections after signing in to Windows.
+
+Automatic switching can be enabled in the connection panel. It only switches between verified routes for the same PC, and waits for recording, file operations and active input to settle. A manually selected connection stays selected until automatic switching is enabled again.
 
 The phone starts a fresh remote session and retains pairing. Earlier touches, keys and queued actions are discarded. Wait for the connection before controlling the PC again. For USB, detect and reconnect the phone in the PC’s USB panel if needed.
+
+## HuB layouts and widgets
+
+| Problem | Check |
+| --- | --- |
+| HuB tab is missing | Enable **Settings → HuB** on Android |
+| PC edits do not appear on the phone | Use **Save and sync** on Windows; **Save** is local only. Check the selected sync scope, connected PC and layout selected on the phone |
+| Portrait and landscape look different | Each orientation has independent widgets and appearance settings. Edit the intended orientation or explicitly copy widgets from the other orientation |
+| PC preview readings never change | Editor readings and media information are examples. Connected Android dashboards use the PC's actual data |
+| Phone readings are stale or differ from another monitor | Keep the phone connected with HuB visible, check the page refresh interval, units and selected readings, and compare the same sampling period. See [PC readings and refresh](HUB.md#pc-readings-and-refresh) |
+| A control is unavailable | Check the device's permissions and primary-controller ownership. Media controls depend on the displayed PC session; app launchers need configured PC shortcuts |
+| An image or companion is unavailable | Keep the paired PC online so the phone can fetch its assets. Check the original asset in the PC editor and save and sync again if it was replaced. See [Image imports](HUB.md#images-and-companion-backgrounds) and [Companion formats](HUB.md#desktop-companion) |
+
+Cached layouts remain available offline. Live PC readings and PC commands require a connection; offline access does not grant extra permissions.
 
 ## File transfer results
 

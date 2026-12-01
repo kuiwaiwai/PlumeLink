@@ -1,0 +1,107 @@
+[
+  {
+    "name": "small monitor preserves label and primary reading",
+    "width": 96,
+    "height": 64,
+    "variant": "metric-edge",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "showHeader": true,
+      "showCaption": false,
+      "plotAllowed": false
+    }
+  },
+  {
+    "name": "wide monitor admits a trend",
+    "width": 200,
+    "height": 96,
+    "variant": "metric-edge",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "showHeader": true,
+      "showCaption": true,
+      "plotAllowed": true
+    }
+  },
+  {
+    "name": "short transport prioritizes full controls",
+    "width": 156,
+    "height": 60,
+    "variant": "media-transport",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "showHeader": false,
+      "showCaption": false
+    }
+  },
+  {
+    "name": "tall digits form two lines",
+    "width": 140,
+    "height": 280,
+    "variant": "clock-stack",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "stackedClock": true
+    }
+  },
+  {
+    "name": "wide digits return to one line",
+    "width": 300,
+    "height": 100,
+    "variant": "clock-stack",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "stackedClock": false
+    }
+  },
+  {
+    "name": "short digits do not force two lines",
+    "width": 90,
+    "height": 100,
+    "variant": "clock-stack",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "stackedClock": false
+    }
+  },
+  {
+    "name": "font scaling preserves primary control space",
+    "width": 156,
+    "height": 84,
+    "variant": "media-transport",
+    "font": "normal",
+    "scale": 1.3,
+    "expected": {
+      "showHeader": false
+    }
+  },
+  {
+    "name": "dial receives a square content budget",
+    "width": 200,
+    "height": 200,
+    "variant": "clock-dial",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "showHeader": true,
+      "showCaption": true
+    }
+  },
+  {
+    "name": "unknown variant uses a safe reading layout",
+    "width": 240,
+    "height": 240,
+    "variant": "future-style",
+    "font": "normal",
+    "scale": 1,
+    "expected": {
+      "structure": "metric.reading"
+    }
+  }
+]

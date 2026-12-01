@@ -175,12 +175,30 @@ async fn main() {
     let (sender,mut receiver)=tokio::sync::mpsc::unbounded_channel();
     let reader = tokio::task::spawn_blocking(move || {
         for line in io::stdin().lock().lines() {
-            let Ok(line)=line else {break;};let known=matches!(line.as_str(),"code"|"lan-off"|"usb-off"|"input-suspend"|"input-resume"|"bulk-pressure");
+            let Ok(line)=line else {break;};let known=(line.starts_with("hub-layouts ")||line.starts_with("hub-pet-asset ")||line.starts_with("hub-image-asset ")||line.starts_with("hub-resource "))||matches!(line.as_str(),"code"|"lan-off"|"usb-off"|"input-suspend"|"input-resume"|"bulk-pressure");
             if sender.send(line).is_err() || !known {break;}
         }
     });
     while let Some(command)=receiver.recv().await {
         match command.as_str() {
+            value if value.starts_with("hub-resource ")=>{
+                let request=serde_json::from_str(value.trim_start_matches("hub-resource ")).unwrap();let hub=store.lock().unwrap().hub.clone();let devices=store.lock().unwrap().get().devices.into_iter().map(|d|(d.id,d.name)).collect();
+                let result=plumelink::hub_resources::run(hub,request,devices,0);println!("{}",match result{Ok(value)=>serde_json::json!({"event":"hub-resource","value":value}),Err(error)=>serde_json::json!({"event":"hub-resource","error":error})});
+            },
+            value if value.starts_with("hub-image-asset ")=>{
+                let source=value.trim_start_matches("hub-image-asset ");let hub=store.lock().unwrap().hub.clone();let result=hub.lock().unwrap().image_assets.put(source);
+                println!("{}",match result{Ok(info)=>serde_json::json!({"event":"hub-image-asset","info":info}),Err(error)=>serde_json::json!({"event":"hub-image-asset","error":error})});
+            },
+            value if value.starts_with("hub-pet-asset ")=>{
+                let source=value.trim_start_matches("hub-pet-asset ");let hub=store.lock().unwrap().hub.clone();
+                let result=hub.lock().unwrap().pet_assets.put(source);
+                println!("{}",match result {Ok(info)=>serde_json::json!({"event":"hub-pet-asset","info":info}),Err(error)=>serde_json::json!({"event":"hub-pet-asset","error":error})});
+            },
+            value if value.starts_with("hub-layouts ")=>{
+                let request:serde_json::Value=serde_json::from_str(value.trim_start_matches("hub-layouts ")).unwrap();let hub=store.lock().unwrap().hub.clone();
+                let result=if request["action"]=="save" {let plans=serde_json::from_value(request["plans"].clone()).unwrap();hub.lock().unwrap().save_scoped(request["revision"].as_u64().unwrap(),plans,request["current"].as_str())}else{hub.lock().unwrap().read()};
+                println!("{}",match result {Ok(library)=>serde_json::json!({"event":"hub-layouts","request":request["request"],"library":library}),Err(error)=>serde_json::json!({"event":"hub-layouts","request":request["request"],"error":error})});
+            },
             "code"=>println!("{}",serde_json::json!({"event":"pairing-code","code":server.context.code()})),
             "lan-off"=>{server.stop_lan().await;println!("{}",serde_json::json!({"event":"lan-stopped"}));},
             "usb-off"=>{server.stop_usb().await;println!("{}",serde_json::json!({"event":"usb-stopped"}));},

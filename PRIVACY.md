@@ -22,7 +22,13 @@ A phone with microphone permission can view the PC's audio output configuration,
 
 ### Storage, removal and access controls
 
+When you use the Windows screen color picker, a temporary desktop image is held in memory to select a pixel color. The image is released when you finish or cancel; it is not saved, uploaded or sent to the phone. Only the selected color is stored in the layout.
+
 Shortcut plan names, their three actions and icons are stored locally on the phone for each PC. Plan configurations are not synced to the PC or uploaded to the maintainer and are removed when you remove the corresponding saved PC on the phone.
+
+The phone also stores verified wireless addresses and wired-adapter MAC addresses for automatic connection switching and Wake-on-LAN. Wake requests are sent only on a matching local network. This information stays in private app storage, is removed with the saved PC and is not uploaded to the maintainer.
+
+HuB layouts, including user-defined text and actions, are saved locally on Windows and synchronized to paired phones with remote-control or text permission. Phones privately cache layouts for each saved PC; removing that PC removes its phone-side cache. Phone layouts are synchronized to that paired PC when HuB is used. Visible monitoring pages request CPU, memory, system-drive, network-rate and uptime readings over the authenticated connection. Recent readings are held only in memory. Layout backups exported by the user include configured text and actions, without pairing credentials or monitoring history.
 
 The phone stores PC addresses, certificate fingerprints, pairing credentials and preferences in private app storage. Android system backup is disabled for the app. During transfers, the phone also stores local task status. Download records include file names, sizes and receiving locations so interrupted files can be checked and cleaned up. These records are removed when the task completes or you resolve the record. They are not sent to the maintainer. Windows stores authorization digests, permissions, settings and TLS credentials in the current user’s local application data. Diagnostic logs rotate daily on the PC and are limited to seven files. Revoke a phone from the paired devices on the PC and remove a saved PC on the phone. You can clear Android app data. To clear Windows settings, exit the app and delete the com.kuiwaiwai.plumelink folder under local application data. Files already received remain on each device until deleted separately.
 
@@ -58,7 +64,13 @@ USB 连接通过电脑本地的 Android Platform-Tools 建立数据线通道。�
 
 ### 保存、删除与撤销授权
 
+使用 Windows 屏幕取色时，应用会在内存中临时保留桌面画面，以读取所选位置的颜色。完成或取消后释放画面，不保存、不上传，也不发送到手机；仅将所选颜色保存到方案中。
+
 快捷方案的名称、三个操作及图标按电脑分别保存在手机本地，方案配置不随连接同步给电脑，也不上传给维护者；在手机移除对应电脑时会一并移除。
+
+手机还会保存已核验的无线地址和有线网卡 MAC 地址，用于自动切换连接及网络唤醒。唤醒请求仅在匹配的局域网内发送；这些信息保存在应用私有存储中，移除对应电脑时会一并移除，不上传给维护者。
+
+HuB 方案及用户设置的文字和操作保存在 Windows 本地，并同步给具有遥控或文字权限的已配对手机。手机按电脑私有缓存方案，移除对应电脑时会一并移除手机上的缓存。使用 HuB 时，手机已有方案会同步至该配对电脑。可见的监控页面通过已认证连接读取 CPU、内存、系统盘、网络速率和运行时间，最近的读数仅暂存在内存中。用户导出的布局备份包含配置的文字和操作，不包含配对凭据或监控历史。
 
 手机在应用私有存储中保存电脑地址、证书指纹、配对凭据及偏好，应用关闭了 Android 系统备份。传输期间还会在本地保存任务状态；接收文件的记录包含文件名、大小和接收位置，用于中断后的检查与清理。任务完成或你处理记录后会移除相应记录，这些记录不会上传给维护者。Windows 在当前用户的本地应用数据目录保存设备授权摘要、权限、设置和 TLS 凭据；诊断日志在本机按日轮换，最多保留七个文件。可在电脑的已配对设备中撤销手机，在手机中移除已保存电脑。可清除 Android 应用数据；如需清除 Windows 配置，请退出程序后删除本地应用数据中的 com.kuiwaiwai.plumelink 目录。双方已经接收的文件需分别手动删除。
 
@@ -94,7 +106,13 @@ USB 連線透過電腦本機的 Android Platform-Tools 建立資料線通道。�
 
 ### 儲存、刪除與撤銷授權
 
+使用 Windows 螢幕取色時，應用程式會在記憶體中暫存桌面畫面，以讀取所選位置的顏色。完成或取消後釋放畫面，不儲存、不上傳，也不傳送至手機；僅將所選顏色儲存至方案中。
+
 快捷方案的名稱、三個操作及圖示依電腦分別儲存在手機本機，方案設定不隨連線同步給電腦，也不上傳給維護者；在手機移除對應電腦時會一併移除。
+
+手機還會儲存已核驗的無線位址與有線網卡 MAC 位址，用於自動切換連線及網路喚醒。喚醒請求僅在相符的區域網路內傳送；這些資訊儲存在應用程式私有空間，移除對應電腦時會一併移除，不上傳給維護者。
+
+HuB 方案及使用者設定的文字和操作儲存在 Windows 本機，並同步給具有遙控或文字權限的已配對手機。手機依電腦私有快取方案，移除對應電腦時會一併移除手機上的快取。使用 HuB 時，手機現有方案會同步至該配對電腦。可見的監控頁面透過已驗證連線讀取 CPU、記憶體、系統磁碟、網路速率和執行時間，最近的讀數僅暫存在記憶體中。使用者匯出的版面備份包含設定的文字和操作，不包含配對憑證或監控歷史。
 
 手機在應用程式私有空間儲存電腦位址、憑證指紋、配對憑證與偏好設定，應用程式已關閉 Android 系統備份。傳輸期間也會在本機儲存工作狀態；接收檔案的記錄包含檔名、大小與接收位置，用於中斷後的檢查及清理。工作完成或你處理記錄後會移除相應記錄，這些記錄不會上傳給維護者。Windows 在目前使用者的本機應用程式資料目錄儲存裝置授權摘要、權限、設定與 TLS 憑證；診斷記錄在本機按日輪替，最多保留七個檔案。可在電腦的已配對裝置中撤銷手機，在手機中移除已儲存的電腦。可清除 Android 應用程式資料；如需清除 Windows 設定，請結束程式後刪除本機應用程式資料中的 com.kuiwaiwai.plumelink 目錄。雙方已接收的檔案需分別手動刪除。
 

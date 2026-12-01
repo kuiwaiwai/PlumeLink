@@ -1,6 +1,6 @@
 {
   "name": "plumelink",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "羽连 PlumeLink — 手机遥控、文件互传与麦克风连接工具",
   "author": "PlumeLink contributors",
   "license": "MIT",
@@ -43,7 +43,9 @@
     "verify:launcher": "npm run build:frontend && node scripts/verify-qft.mjs --launch-errors",
     "verify:window-picker": "npm run build:frontend && node scripts/verify-qft.mjs --window-live",
     "verify:microphone": "npm run build:frontend && node scripts/verify-qft.mjs --microphone-status",
-    "verify:shortcut-plans": "npm run build:frontend && node scripts/verify-qft.mjs --shortcut-plans"
+    "verify:shortcut-plans": "npm run build:frontend && node scripts/verify-qft.mjs --shortcut-plans",
+    "generate:hub-catalog": "node scripts/generate-hub-catalog.mjs",
+    "verify:hub-catalog": "node scripts/generate-hub-catalog.mjs --check"
   },
   "dependencies": {
     "@lucide/vue": "1.45.0",

@@ -1,5 +1,7 @@
 # Devices and permissions
 
+[Overview](../README.md) · [User guide](INTERFACE.md) · [Privacy policy](../PRIVACY.md)
+
 Use PlumeLink on a trusted local network. Compare the phone’s connection address and certificate fingerprint with the PC before trusting it. Keep pairing codes private and do not forward the service port to the internet.
 
 ## Pairing and PC identity
@@ -9,6 +11,8 @@ Nearby discovery provides connection candidates. The phone checks the PC’s cer
 If reinstalling the PC app clears its settings, its identity or certificate may change. Android asks you to verify the PC again. Cancelling preserves the original pairing; confirming removes that PC’s old credentials and requires fresh pairing. Old tokens are not sent to the new certificate, and other saved PCs are unaffected. If you did not reinstall or change the PC, cancel and check the address.
 
 The identity endpoint exposes the service type, protocol version and device identifier. A USB endpoint also exposes a digest for verifying its current channel credential. It does not expose the credential itself, pairing data or permissions.
+
+Wireless connection candidates and wired-adapter addresses for Wake-on-LAN are available only to paired devices with remote-control permission. Automatic switching checks the saved PC identity and certificate before sending credentials. Wake requests are local network broadcasts sent by the phone; a successful send is not treated as proof that the PC is awake. Connection resumes only after the PC responds with its saved identity and certificate.
 
 ## USB connections
 

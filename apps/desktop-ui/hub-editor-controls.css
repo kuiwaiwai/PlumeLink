@@ -1,0 +1,86 @@
+.hub-editor-controls {
+  --hub-field-height: 36px;
+  --hub-field-radius: 8px;
+}
+.hub-editor-controls input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),
+.hub-editor-controls select,
+.hub-editor-controls textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hub-field-height);
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--hub-field-radius);
+  background: var(--control);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+.hub-editor-controls select { padding-inline-end: 28px; }
+.hub-editor-controls textarea { resize: vertical; }
+.hub-editor-controls input:focus-visible,
+.hub-editor-controls select:focus-visible,
+.hub-editor-controls textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.hub-editor-controls input[type=checkbox],
+.hub-editor-controls input[type=radio] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.hub-editor-controls input[type=range] {
+  display: block;
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.hub-editor-controls input[type=range]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+.hub-editor-controls input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -6px;
+  border: 3px solid var(--surface-solid);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.hub-editor-controls input[type=color] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--hub-field-height);
+  height: var(--hub-field-height);
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--hub-field-radius);
+  background: var(--control);
+  cursor: pointer;
+}
+.hub-editor-controls input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+.hub-editor-controls input[type=color]::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.hub-editor-controls input:invalid { border-color: var(--danger-text); }
+.hub-editor-controls input:disabled,
+.hub-editor-controls select:disabled,
+.hub-editor-controls textarea:disabled { opacity: .45; cursor: default; }
+@media (forced-colors: active) {
+  .hub-editor-controls input[type=range] { appearance: auto; }
+}

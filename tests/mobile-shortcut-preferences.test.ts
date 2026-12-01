@@ -23,6 +23,13 @@ function settings(saved: string) {
   const model = scope.run(() => useMobileSettings(android, computed(() => false), ref<Destination>("remote"), vi.fn()))!;
   return { model, save };
 }
+it('persists status-bar visibility globally and keeps HuB full screen temporary',async()=>{
+ const setHideStatusBarPreference=vi.fn(),setImmersive=vi.fn(),destination=ref<Destination>('hub');
+ const android={getHideStatusBarPreference:()=>true,setHideStatusBarPreference,setImmersive} as unknown as AndroidBridge;
+ const model=scope.run(()=>useMobileSettings(android,computed(()=>false),destination,vi.fn()))!;
+ expect(model.hideStatusBar.value).toBe(true);expect(setHideStatusBarPreference).toHaveBeenLastCalledWith(true);model.hideStatusBar.value=false;await nextTick();expect(setHideStatusBarPreference).toHaveBeenLastCalledWith(false);expect(values.get('plumelink-hide-status-bar')).toBe('false');
+ model.hubFullscreen.value=true;await nextTick();expect(model.immersive.value).toBe(true);expect(setImmersive).toHaveBeenLastCalledWith(true);destination.value='settings';await nextTick();expect(model.hubFullscreen.value).toBe(false);expect(setImmersive).toHaveBeenLastCalledWith(false);destination.value='hub';expect(model.hubFullscreen.value).toBe(false);
+});
 it("migrates all existing actions and customized icons when native preferences are empty", () => {
   const { model, save } = settings("");
   expect([model.shortcutA.value, model.shortcutB.value, model.shortcutC.value]).toEqual(legacy.map(item => item.action));

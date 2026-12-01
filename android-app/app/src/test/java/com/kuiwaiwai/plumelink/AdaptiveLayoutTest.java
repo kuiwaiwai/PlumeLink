@@ -38,6 +38,15 @@ public class AdaptiveLayoutTest {
         int large = AdaptiveLayout.dialDiameterDp(182, 256);
         assertTrue(small >= 152 && small < standard && standard < large && large <= 182);
     }
+    @Test public void remoteControlsGrowWithUsableSpaceAndRespectTouchAndSizeLimits() {
+        assertTrue(AdaptiveLayout.dialDiameterDp(580, 208) > AdaptiveLayout.dialDiameterDp(360, 208));
+        assertTrue(AdaptiveLayout.dialDiameterDp(580, 176) < AdaptiveLayout.dialDiameterDp(580, 208));
+        assertTrue(AdaptiveLayout.dialDiameterDp(580, 208) < AdaptiveLayout.dialDiameterDp(580, 256));
+        assertEquals(48, AdaptiveLayout.remoteRowDp(320, 240, 52));
+        assertEquals(66, AdaptiveLayout.remoteRowDp(400, 800, 66));
+        assertEquals(99, AdaptiveLayout.remoteRowDp(900, 600, 66));
+    }
+
     @Test public void connectionActionsKeepTheComputerListUsableAtCompactHeights() {
         assertEquals(AdaptiveLayout.Connection.ACTION_RAIL,AdaptiveLayout.connection(640,336));
         assertEquals(AdaptiveLayout.Connection.ACTION_RAIL,AdaptiveLayout.connection(840,480));

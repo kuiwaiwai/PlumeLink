@@ -96,7 +96,6 @@ export function installMixedAudio({ token }) {
   };
 }
 
-// Models the native uploader for server scheduling checks; Android tests exercise its implementation.
 export function installMixedUpload({ token }) {
   window.PlumeLinkAndroid.chooseUploadFiles = () => {
     window.__upload = { done: false, error: null, bytes: 0 };

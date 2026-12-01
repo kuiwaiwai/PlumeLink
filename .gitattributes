@@ -1,2 +1,10 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.jar binary
 .githooks/* text eol=lf
 android-app/gradlew text eol=lf

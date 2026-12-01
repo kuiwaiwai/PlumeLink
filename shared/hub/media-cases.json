@@ -1,0 +1,7 @@
+[
+ {"name":"wide transport","width":320,"height":120,"count":3,"layout":"row","focus":false,"expected":{"side":true,"infoWidth":160,"infoHeight":120,"keyX":168,"keyY":28,"keyWidth":152,"keyHeight":64}},
+ {"name":"split player","width":320,"height":240,"count":3,"layout":"stack","focus":false,"expected":{"side":false,"infoWidth":320,"infoHeight":132,"keyX":0,"keyY":140,"keyWidth":320,"keyHeight":100}},
+ {"name":"narrow player","width":80,"height":300,"count":3,"layout":"stack","focus":false,"expected":{"side":false,"infoWidth":80,"infoHeight":140,"keyX":0,"keyY":148,"keyWidth":80,"keyHeight":152}},
+ {"name":"overflow retains controls","width":80,"height":70,"count":3,"layout":"row","focus":false,"expected":{"side":false,"infoWidth":0,"infoHeight":0,"keyX":0,"keyY":7,"keyWidth":80,"keyHeight":56}},
+ {"name":"focus player","width":180,"height":100,"count":1,"layout":"row","focus":true,"expected":{"side":true,"infoWidth":124,"infoHeight":100,"keyX":132,"keyY":18,"keyWidth":48,"keyHeight":64}}
+]

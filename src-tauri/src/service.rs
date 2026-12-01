@@ -873,7 +873,6 @@ mod port_tests {
             .is_success());
         drop(occupied);
 
-        // Force the atomic settings write to fail after the replacement port has been bound.
         let backup = dir.path().join("backup.json");
         std::fs::rename(&path, &backup).unwrap();
         std::fs::create_dir(&path).unwrap();

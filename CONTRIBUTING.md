@@ -24,24 +24,10 @@ Windows builds download and verify the USB component pinned in `scripts/usb-comp
 
 Native Android views are in `android-app/`. Their state and communication runtime are in `apps/mobile/` and connect to the native layer through a hidden WebView. The desktop interface is in `apps/desktop-ui/`, the Windows backend in `src-tauri/` and the transport kernel in `QFastTransmission/`.
 
-## Validation
-
-Run the checks relevant to your changes:
-
-| Command | Coverage |
-| --- | --- |
-| `npm run verify:public-source` | Public source files, private data and local documentation links |
-| `npm run typecheck` | TypeScript and Vue types |
-| `npm test` | Frontend and shared logic |
-| `npm run test:rust` | Windows backend |
-| `npm run lint:rust` | Rust Clippy checks |
-| `npm run verify:mobile` | Native bridge and communication |
-| `npm run verify:desktop-ui -- --connection-states` | Desktop layout and connection guidance using a simulated Tauri bridge |
-
-Validate Android layouts, system interactions and hardware behavior on a device. Simulated bridges and audio devices do not verify Windows input or actual microphone routing.
-
 ## Packaging
 
 Keep signing files outside the repository. Set `PLUMELINK_KEYSTORE`, `PLUMELINK_KEY_ALIAS`, `PLUMELINK_STORE_PASSWORD` and `PLUMELINK_KEY_PASSWORD` for the Android release signature, then run `npm run pack`.
 
 The `release/` directory contains the signed APK and Windows installer with VB-CABLE. To build into a separate directory under `artifacts/candidates/`, use `npm run pack -- -Candidate`.
+
+HuB component definitions live in `shared/hub/catalog.json`. Frontend builds regenerate the Android catalog; run `npm run verify:hub-catalog` to check that generated definitions match.

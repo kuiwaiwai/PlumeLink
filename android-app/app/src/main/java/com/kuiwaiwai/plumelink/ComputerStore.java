@@ -42,6 +42,38 @@ final class ComputerStore {
     synchronized void setUsbAccess(String endpoint,String key) { prefs.edit().putString("usb_access",UsbAccess.put(prefs.getString("usb_access",""),endpoint,key)).apply(); }
     String wirelessEndpoint(String record) { return prefs.getString("computer_" + identityForUrl(record), ""); }
     void preferUsb(String record, boolean usb) { prefs.edit().putBoolean("prefer_usb_" + identityForUrl(record), usb).apply(); }
+    boolean autoConnection(String record) { return prefs.getBoolean("auto_connection_" + identityForUrl(record),true); }
+    void setAutoConnection(String record,boolean enabled) { prefs.edit().putBoolean("auto_connection_" + identityForUrl(record),enabled).apply(); }
+    ConnectionProfile connectionProfile(String record) {
+        String identity=identityForUrl(record);
+        return ConnectionProfile.parse(identity,prefs.getString("connection_profile_"+identity,""));
+    }
+    void setConnectionProfile(String identity,String value) {
+        if (!identity.matches("[a-f0-9]{24}")) return;
+        ConnectionProfile profile=ConnectionProfile.parse(identity,value);
+        if (!profile.wireless.isEmpty() || !profile.wake.isEmpty()) prefs.edit().putString("connection_profile_"+identity,profile.json()).apply();
+    }
+    boolean hubEnabled() {return prefs.getBoolean("hub_enabled",false);}
+    void setHubEnabled(boolean enabled) {prefs.edit().putBoolean("hub_enabled",enabled).apply();}
+    String hubDocument(String record) {return prefs.getString("hub_document_"+identityForUrl(record),"");}
+    String hubLocalState(String identity) {
+        return identity.matches("[a-f0-9]{24}") ? prefs.getString("hub_local_" + identity, "") : "";
+    }
+    boolean saveHubLocalState(String identity, String value) {
+        return identity.matches("[a-f0-9]{24}") && HubLocalState.valid(value)
+            && prefs.edit().putString("hub_local_" + identity, value).commit();
+    }
+    String hubCatalog(String record){return prefs.getString("hub_catalog_"+identityForUrl(record),"");}
+    boolean saveHubCatalog(String record,String value){
+        String identity=identityForUrl(record);if(!identity.matches("[a-f0-9]{24}")||!HubCatalog.valid(value))return false;
+        android.content.SharedPreferences.Editor edit=prefs.edit().putString("hub_catalog_"+identity,value);
+        try{org.json.JSONObject cache=new org.json.JSONObject(value);org.json.JSONArray plans=cache.getJSONObject("library").getJSONArray("plans");String selected=cache.getString("selected");for(int i=0;i<plans.length();i++){org.json.JSONObject plan=plans.getJSONObject(i);if(selected.equals(plan.getString("id")))edit.putString("hub_document_"+identity,plan.getJSONObject("document").toString());}}catch(Exception ignored){return false;}
+        return edit.commit();
+    }
+    boolean saveHubDocument(String record,String value) {
+        String identity=identityForUrl(record);
+        return identity.matches("[a-f0-9]{24}") && HubPreferences.valid(value) && prefs.edit().putString("hub_document_"+identity,value).commit();
+    }
     String keepAlivePreference() { return prefs.getString(KEEP_ALIVE, ""); }
     void setKeepAlivePreference(boolean enabled) { prefs.edit().putString(KEEP_ALIVE, Boolean.toString(enabled)).apply(); }
     String mobilePreferences(String url) {
@@ -107,7 +139,7 @@ final class ComputerStore {
     void resetTrustedCertificates() {
         SharedPreferences.Editor editor = prefs.edit();
         for (String key : prefs.getAll().keySet()) {
-            if (key.startsWith("pin_")) editor.remove(key);
+            if (key.startsWith("pin_") || key.startsWith("connection_profile_")) editor.remove(key);
         }
         editor.apply();
     }
@@ -226,7 +258,7 @@ final class ComputerStore {
             if (!usb.isEmpty()) targets.add(usb);
         }
         SharedPreferences.Editor editor = prefs.edit();
-        for (String target : targets) editor.remove(credentialKey(target, "token")).remove(credentialKey(target, "device"));
+        for (String target : targets) editor.remove(credentialKey(target, "token")).remove(credentialKey(target, "device")).remove("connection_profile_"+target);
         editor.apply();
         if (!previous.equals(nextIdentity) && previous.matches("[a-f0-9]{24}")) forgetComputer(previous);
     }
@@ -241,6 +273,7 @@ final class ComputerStore {
         for (String endpoint : owned) if (identity.equals(storedIdentityOrEmpty(endpoint))) forgetWirelessComputer(endpoint);
         Set<String> saved = new HashSet<>(prefs.getStringSet(USB_SAVED, Collections.emptySet())); saved.remove(identity);
         SharedPreferences.Editor editor = prefs.edit().putStringSet(SAVED_IDENTITIES, identities).putStringSet(USB_SAVED, saved).remove("usb_" + identity).remove("prefer_usb_" + identity)
+            .remove("connection_profile_"+identity).remove("auto_connection_"+identity).remove("hub_document_"+identity).remove("hub_catalog_"+identity).remove("hub_local_"+identity)
             .remove("used_" + identity).remove("computer_" + identity)
             .remove(credentialKey(identity,"token")).remove(credentialKey(identity,"device"))
             .remove(metadataKey(identity,"mobile_settings_")).remove(metadataKey(identity,"shortcuts_"))

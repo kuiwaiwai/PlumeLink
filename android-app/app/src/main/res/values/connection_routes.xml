@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_wake_pc">Wake PC</string>
+    <string name="ui_wake_sending">Sending wake request…</string>
+    <string name="ui_wake_waiting">Waiting for the PC to wake…</string>
+    <string name="ui_wake_setup">Connect to this PC once to save its network information. Its wired adapter must support Wake-on-LAN.</string>
+    <string name="ui_wake_same_network">Connect to the same local network as the PC, then try again.</string>
+    <string name="ui_wake_try_again">Could not send the wake request. Please try again.</string>
+    <string name="ui_wake_timeout">The PC has not responded. Check its power, network cable and Wake-on-LAN settings.</string>
+    <string name="ui_auto_connection_enable">Enable automatic connection switching</string>
+    <string name="ui_auto_connection_disable">Disable automatic connection switching</string>
+</resources>

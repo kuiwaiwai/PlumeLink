@@ -3,6 +3,9 @@ import { copyFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { build } from "vite";
 import vue from "@vitejs/plugin-vue";
+import {generateHubCatalog} from "./generate-hub-catalog.mjs";
+
+await generateHubCatalog();
 
 const skipQft = process.argv.includes("--skip-qft") && existsSync(resolve("apps/mobile/generated/qft.wasm"));
 if (!skipQft) {

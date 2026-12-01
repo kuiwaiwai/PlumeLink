@@ -345,6 +345,7 @@ impl HaloSize {
     }
 }
 pub struct Store {
+    pub hub: crate::hub_layout::Shared,
     pub halo_error: String,
     data: Preferences,
     path: Option<PathBuf>,
@@ -353,6 +354,7 @@ pub type SharedStore = Arc<Mutex<Store>>;
 impl Store {
     pub fn memory() -> SharedStore {
         Arc::new(Mutex::new(Self {
+            hub: crate::hub_layout::Store::memory(),
             halo_error: String::new(),
             data: Preferences::default(),
             path: None,
@@ -435,6 +437,7 @@ impl Store {
             return Err("设备身份或主控记录不一致，拒绝加载凭证".into());
         }
         Ok(Arc::new(Mutex::new(Self {
+            hub: crate::hub_layout::Store::open(path.with_file_name("hub-layouts.json")),
             data,
             halo_error: String::new(),
             path: Some(path),
@@ -677,6 +680,7 @@ mod tests {
         assert!(Store::open(path.clone()).is_err());
         let store = Arc::new(Mutex::new(Store {
             path: Some(path.join("prefs.json")),
+            hub: crate::hub_layout::Store::memory(),
             halo_error: String::new(),
             data: Preferences::default(),
         }));

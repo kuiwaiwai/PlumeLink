@@ -561,10 +561,6 @@ footer > div { flex-wrap: wrap; }
 .preference-field > button { grid-column: 2; grid-row: 1; justify-self: start; max-width: 100%; min-height: 38px; }
 .preference-field > .hint { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: 12px; line-height: 1.5; }
 .network-row > label { align-self: start; padding-top: 9px; }
-.preference-list > .settings-subsection { margin: 0; border: 0; border-top: 1px solid var(--border); border-radius: 0; box-shadow: none; background: transparent; }
-.preference-list > .settings-subsection > summary { min-height: 54px; padding: 12px 0; font-size: 13px; font-weight: 500; }
-.preference-list > .settings-subsection[open] > summary { border-bottom: 0; }
-.preference-list > .settings-subsection > .details-body { padding: 0 0 16px; }
 @container preferences (max-width: 540px) {
   [data-view="settings"] > .settings, [data-view="settings"] > .startup-setting { --preference-inset: 16px; }
   .preference-list .network-row { grid-template-columns: minmax(0, 1fr); padding-block: 14px; }
@@ -581,3 +577,17 @@ footer > div { flex-wrap: wrap; }
 
 .file-browse-tools input, .file-browse-tools select { box-sizing:border-box; height:40px; min-height:40px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); }
 .file-browse-tools select { padding-inline-end:31px; }
+
+@media(min-width:901px) and (min-height:601px){
+ .hub-editing .desktop-content{display:flex;flex-direction:column;overflow:hidden;padding:20px 24px 16px;max-width:none}
+ .hub-editing .topbar{flex:none;margin-bottom:16px}
+ .hub-editing .workspace-view[data-view=hub]{flex:1;min-height:0}
+}
+@media(min-width:761px) and (max-width:1360px){
+ .hub-editing .desktop-sidebar{width:72px;flex-basis:72px;padding:20px 8px}
+ .hub-editing .sidebar-status{padding:14px 0 24px;justify-content:center}
+ .hub-editing .sidebar-status>span:last-child{display:none}
+ .hub-editing .desktop-sidebar nav button,.hub-editing .sidebar-bottom button{font-size:0;gap:0;padding:12px;justify-content:center;position:relative}
+ .hub-editing .nav-count{position:absolute;right:3px;top:3px;font-size:10px;padding:1px 4px;min-width:15px}
+ .hub-editing .sidebar-version{flex-direction:column;gap:3px;padding-left:0;font-size:9px}
+}

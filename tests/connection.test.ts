@@ -29,6 +29,8 @@ beforeEach(()=>{
   vi.stubGlobal("localStorage",{getItem:(k:string)=>values.get(k),setItem:(k:string,v:string)=>values.set(k,v),removeItem:(k:string)=>values.delete(k)});
 });
 afterEach(()=>{languagePreference.value="system";vi.clearAllTimers();vi.useRealTimers();vi.unstubAllGlobals();});
+it('enforces the HuB response limit before the authenticated transport buffers a body',async()=>{let cancelled=false;const stream=new ReadableStream<Uint8Array>({start(controller){controller.enqueue(new Uint8Array(8193));},cancel(){cancelled=true;}});vi.stubGlobal('fetch',vi.fn(async()=>new Response(stream)));const remote=useConnection();remote.resume();await Socket.sockets[0].open();await expect(remote.api('/api/hub/av',{},8192)).rejects.toThrow('oversize');await vi.advanceTimersByTimeAsync(0);expect(cancelled).toBe(true);expect(remote.status.value).toBe('connected');remote.suspend();});
+it('preserves bodyless conditional layout replies with a bounded transport',async()=>{vi.stubGlobal('fetch',vi.fn(async()=>new Response(null,{status:304})));const remote=useConnection();remote.resume();await Socket.sockets[0].open();const reply=await remote.api('/api/hub/layouts',{},512000);expect(reply.status).toBe(304);expect(remote.status.value).toBe('connected');remote.suspend();});
 it("reports the Android name after authentication without delaying control",async()=>{
   vi.stubGlobal("PlumeLinkAndroid",{getDeviceName:()=>"我的手机",getDeviceModel:()=>"2206122SC"});
   const post=vi.fn(async()=>new Response(JSON.stringify({deviceName:"PC alias"}),{headers:{"Content-Type":"application/json"}}));
@@ -593,4 +595,17 @@ it("keeps the pairing credential after a USB HTTP expiry and supplies the key he
   expect(remote.connectionBadgeLabel.value).toBe("USB 连接已失效");
   const headers=fetcher.mock.calls[0][1].headers as Headers;expect(headers.get("X-PlumeLink-USB")).toBe(key);expect(headers.get("Authorization")).toBe("Bearer "+"a".repeat(64));
   expect(remote.token()).toBe("a".repeat(64));expect(save).not.toHaveBeenCalled();await expect(remote.api("/api/status")).rejects.toThrow("USB 有线连接");expect(fetcher).toHaveBeenCalledTimes(1);remote.suspend();
+});
+it('downloads original pet assets through the authenticated byte transport at its supported size limit',async()=>{
+ const fetcher=vi.fn(async(_path:unknown,_init?:RequestInit)=>new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'image/webp'}}));vi.stubGlobal('fetch',fetcher);
+ const remote=useConnection();remote.resume();await Socket.sockets[0].open();
+ expect(await remote.apiBytes('/api/hub/pets/'+'b'.repeat(64),{},20*1024*1024)).toEqual(new Uint8Array([1,2,3]));
+ expect(new Headers(fetcher.mock.calls[0][1]?.headers).get('Authorization')).toBe('Bearer '+'a'.repeat(64));
+ expect(remote.status.value).toBe('connected');remote.suspend();
+});
+it('downloads GIF images without allowing GIF data as companion sprite sheets',async()=>{
+ vi.stubGlobal('fetch',vi.fn(async()=>new Response(new Uint8Array([71,73,70]),{headers:{'content-type':'image/gif'}})));
+ const remote=useConnection();remote.resume();await Socket.sockets[0].open();
+ expect(await remote.apiBytes('/api/hub/images/'+'b'.repeat(64),{},3670016)).toEqual(new Uint8Array([71,73,70]));
+ await expect(remote.apiBytes('/api/hub/pets/'+'b'.repeat(64),{},20971520)).rejects.toThrow();remote.suspend();
 });

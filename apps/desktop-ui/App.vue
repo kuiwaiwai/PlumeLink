@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref } from "vue";
-import { FileUp, X, Activity, LayoutDashboard, Monitor, Settings2, CircleHelp, Network } from "@lucide/vue";
+import { FileUp, X, Activity, LayoutDashboard, Monitor, Settings2, CircleHelp, Network, Layers } from "@lucide/vue";
 import { displayMessage, t } from "../../shared/i18n";
 import type { DesktopState } from "../../shared/protocol";
 import { homepage, version } from "../../package.json";
@@ -12,6 +12,7 @@ import OverviewView from "./components/OverviewView.vue";
 import DevicesView from "./components/DevicesView.vue";
 import TransferView from "./components/TransferView.vue";
 import SettingsView from "./components/SettingsView.vue";
+import HubEditor from "./components/HubEditor.vue";
 import DiagnosticsView from "./components/DiagnosticsView.vue";
 
 const {
@@ -48,6 +49,7 @@ const pages = computed<Record<string, string>>(() => ({
   overview: t("连接工作台"),
   devices: t("设备管理"),
   transfer: t("文件传输"),
+  hub: t("HuB"),
   settings: t("偏好设置"),
   diagnostics: t("帮助与诊断"),
 }));
@@ -100,7 +102,7 @@ onUnmounted(() => clearTimeout(revokeAllTimer));
 
 <template>
   <WindowTitlebar @error="notify" />
-  <main class="desktop-shell" :class="{ 'dragging-files': draggingFiles }" :aria-busy="busy || initializing">
+  <main class="desktop-shell" :class="{ 'dragging-files': draggingFiles, 'hub-editing': activeSection === 'hub' }" :aria-busy="busy || initializing">
     <div v-if="draggingFiles" class="drop-overlay"><FileUp aria-hidden="true" /><b>{{ t('释放以共享到手机') }}</b><span>{{ t('仅添加普通文件，单文件最大 2 GB') }}</span></div>
     <aside class="desktop-sidebar">
       <div class="sidebar-status" :class="{ online: state.running && state.connected }"><span class="dot" :class="{ live: state.running && state.connected }"></span><span>{{ state.running && state.connected ? t('电脑已连接') : state.running ? t('等待设备连接') : t('服务已停止') }}</span></div>
@@ -108,6 +110,7 @@ onUnmounted(() => clearTimeout(revokeAllTimer));
         <button :title="t('总览')" :aria-current="activeSection === 'overview' ? 'page' : undefined" :class="{ active: activeSection === 'overview' }" @click="navigate('overview')"><LayoutDashboard aria-hidden="true" />{{ t('总览') }}</button>
         <button :title="t('设备管理')" :aria-current="activeSection === 'devices' ? 'page' : undefined" :class="{ active: activeSection === 'devices' }" @click="navigate('devices')"><Monitor aria-hidden="true" />{{ t('设备管理') }}<span v-if="state.connectedCount" class="nav-count">{{ state.connectedCount }}</span></button>
         <button :title="t('文件传输')" :aria-current="activeSection === 'transfer' ? 'page' : undefined" :class="{ active: activeSection === 'transfer' }" @click="navigate('transfer')"><Network aria-hidden="true" />{{ t('文件传输') }}</button>
+        <button :title="t('HuB')" :aria-current="activeSection === 'hub' ? 'page' : undefined" :class="{ active: activeSection === 'hub' }" @click="navigate('hub')"><Layers aria-hidden="true" />HuB</button>
         <button :title="t('偏好设置')" :aria-current="activeSection === 'settings' ? 'page' : undefined" :class="{ active: activeSection === 'settings' }" @click="navigate('settings')"><Settings2 aria-hidden="true" />{{ t('偏好设置') }}</button>
       </nav>
       <div class="sidebar-bottom">
@@ -137,6 +140,7 @@ onUnmounted(() => clearTimeout(revokeAllTimer));
       <div v-show="activeSection === 'transfer'" class="workspace-view" data-view="transfer">
         <TransferView :state="state" :busy="busy" :receive-action="receiveAction" @transfer="transfer" />
       </div>
+      <div v-show="activeSection === 'hub'" class="workspace-view" data-view="hub"><HubEditor :active="activeSection === 'hub'" /></div>
       <div v-show="activeSection === 'settings'" class="workspace-view" data-view="settings">
         <SettingsView v-model:selected="selected" v-model:halo-size="haloSize" :state="state" :busy="busy" :saving-halo-size="savingHaloSize" :set-port="setPort" @action="action" @save-halo-size="saveHaloSize" />
       </div>

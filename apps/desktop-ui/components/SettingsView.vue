@@ -113,9 +113,9 @@ const emit = defineEmits<{
           <option value="large">{{ t('大') }}</option>
         </select>
       </div>
-      <ApplicationSettings />
     </div>
   </details>
+  <ApplicationSettings />
   <MicrophoneSettings :status="state.microphone" />
   <label class="startup-setting"><span class="section-title"><LogIn aria-hidden="true" />{{ t('登录 Windows 后自动启动') }}</span><input type="checkbox" :checked="state.autostart" :disabled="busy" @change="emit('action', state.autostart ? 'autostartoff' : 'autostarton')" /></label>
   <details class="settings">

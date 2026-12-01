@@ -54,6 +54,9 @@ final class ConnectScreenUi {
         default void onClearSharedFiles() {}
         default boolean canRetrySharedFiles() { return false; }
         default void onRetrySharedFiles() {}
+        default boolean canWakeComputer(String record) {return false;}
+        default boolean wakingComputer(String record) {return false;}
+        default void onWakeComputer(String record) {}
     }
 
     private boolean dark;
@@ -660,6 +663,7 @@ final class ConnectScreenUi {
         if (status == null) return;
         boolean available = result == R.string.ui_available;
         String label = ui(result);
+        if(host.wakingComputer(url)) label=ui(R.string.ui_wake_waiting);
         if (!target.equals(store.endpointFor(url))) label = ui(R.string.ui_address_updated) + " · " + label;
         if (!label.contentEquals(status.getText())) {
             status.setText(label);
@@ -896,12 +900,18 @@ final class ConnectScreenUi {
         LinearLayout commands = new LinearLayout(activity);
         commands.setOrientation(LinearLayout.VERTICAL);
         String wirelessEndpoint = store.wirelessEndpoint(url), usbEndpoint = store.usbEndpoint(url);
+        if(host.canWakeComputer(url)) addComputerAction(commands,ui(host.wakingComputer(url)?R.string.ui_wake_waiting:R.string.ui_wake_pc),!host.wakingComputer(url),false,()->{
+            dialog.dismiss();host.onWakeComputer(url);
+        });
+        addComputerAction(commands,ui(store.autoConnection(url)?R.string.ui_auto_connection_disable:R.string.ui_auto_connection_enable),true,false,()->{
+            store.setAutoConnection(url,!store.autoConnection(url));dialog.dismiss();host.onRefreshScreen("","");
+        });
         if (!wirelessEndpoint.isEmpty() && !usbEndpoint.isEmpty()) {
             addComputerAction(commands, ui(R.string.ui_connect_wirelessly), true, false, () -> {
-                dialog.dismiss(); store.preferUsb(url,false); host.onConnectRequested(wirelessEndpoint,store.storedIdentityOrEmpty(url));
+                dialog.dismiss(); store.setAutoConnection(url,false);store.preferUsb(url,false); host.onConnectRequested(wirelessEndpoint,store.storedIdentityOrEmpty(url));
             });
             addComputerAction(commands, ui(R.string.ui_usb_connection), true, false, () -> {
-                dialog.dismiss(); store.preferUsb(url,true); host.onConnectRequested(usbEndpoint,store.storedIdentityOrEmpty(url));
+                dialog.dismiss(); store.setAutoConnection(url,false);store.preferUsb(url,true); host.onConnectRequested(usbEndpoint,store.storedIdentityOrEmpty(url));
             });
         }
         addComputerAction(commands, ui(R.string.ui_edit_name_and_location), true, false, () -> { dialog.dismiss(); showComputerDetailsEditor(url); });

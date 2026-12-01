@@ -852,5 +852,96 @@
         "key": "e"
       }
     }
+  },
+  {
+    "name": "absolute-volume-minimum",
+    "valid": true,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": 0,
+        "endpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "absolute-volume-maximum",
+    "valid": true,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": 100,
+        "endpoint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    }
+  },
+  {
+    "name": "absolute-volume-too-large",
+    "valid": false,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": 101,
+        "endpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "absolute-volume-negative",
+    "valid": false,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": -1,
+        "endpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "absolute-volume-fraction",
+    "valid": false,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": 1.5,
+        "endpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    }
+  },
+  {
+    "name": "absolute-volume-missing-device",
+    "valid": false,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": 40,
+        "endpoint": ""
+      }
+    }
+  },
+  {
+    "name": "absolute-volume-bad-device",
+    "valid": false,
+    "message": {
+      "kind": "qftStage",
+      "id": 1,
+      "command": {
+        "type": "volume-set",
+        "level": 40,
+        "endpoint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    }
   }
 ]

@@ -91,7 +91,7 @@ impl Detector {
             let amplitude = 2.0 * self.real.hypot(self.imag) / SAMPLES as f64;
             let rms = (self.energy / SAMPLES as f64).sqrt();
             self.windows += 1;
-            // Both tests reject silence, DC and an unrelated tone.
+            // Correlation and polarity checks reject silence, DC and unrelated tones.
             self.matches += usize::from(amplitude > 100.0 && amplitude > rms * 0.8);
             self.position = 0;
             self.real = 0.0;

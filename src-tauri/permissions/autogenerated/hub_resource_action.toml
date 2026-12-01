@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-hub-resource-action"
+description = "Enables the hub_resource_action command without any pre-configured scope."
+commands.allow = ["hub_resource_action"]
+
+[[permission]]
+identifier = "deny-hub-resource-action"
+description = "Denies the hub_resource_action command without any pre-configured scope."
+commands.deny = ["hub_resource_action"]

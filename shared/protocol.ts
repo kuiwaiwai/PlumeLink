@@ -2,6 +2,7 @@ import { z } from "zod";
 import { keyboardKeys, keyboardModifiers } from "./keyboard";
 export { keyboardKeys, keyboardModifiers } from "./keyboard";
 export const commandSchema = z.discriminatedUnion("type", [
+  z.object({type:z.literal("volume-set"),level:z.number().int().min(0).max(100),endpoint:z.string().regex(/^[a-f0-9]{32}$/)}).strict(),
   z.object({ type: z.literal("media"), action: z.enum(["playpause", "previous", "next", "stop"]) }).strict(),
   z.object({ type: z.literal("launch"), id: z.string().regex(/^[a-f0-9]{32}$/), request: z.string().regex(/^[a-f0-9]{32}$/).optional() }).strict(),
   z.object({ type: z.literal("motion"), dx: z.number().int().min(-500).max(500),

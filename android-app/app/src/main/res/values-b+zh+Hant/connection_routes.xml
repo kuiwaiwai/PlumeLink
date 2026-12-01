@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_wake_pc">喚醒電腦</string>
+    <string name="ui_wake_sending">正在傳送喚醒請求…</string>
+    <string name="ui_wake_waiting">正在等待電腦喚醒…</string>
+    <string name="ui_wake_setup">請先連接一次此電腦以儲存網路資訊。電腦的有線網卡需支援網路喚醒。</string>
+    <string name="ui_wake_same_network">請連接電腦所在的區域網路後重試。</string>
+    <string name="ui_wake_try_again">無法傳送喚醒請求，請重試。</string>
+    <string name="ui_wake_timeout">電腦尚未回應，請檢查電源、網路線及網路喚醒設定。</string>
+    <string name="ui_auto_connection_enable">開啟自動切換連線</string>
+    <string name="ui_auto_connection_disable">關閉自動切換連線</string>
+</resources>

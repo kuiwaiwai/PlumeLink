@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "tokens": {
+    "target": 48,
+    "controlGap": 4,
+    "gap": 8,
+    "compactGap": 4,
+    "headerLine": 16,
+    "captionLine": 16,
+    "plotMinimum": 14,
+    "minimumReading": 24,
+    "maximumInset": 20
+  },
+  "structures": {
+    "metric.reading": {
+      "inset": 14,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "metric.trend": {
+      "inset": 14,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 24
+    },
+    "metric.gauge": {
+      "inset": 14,
+      "widthScale": 0.34,
+      "heightScale": 0.38,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "clock.editorial": {
+      "inset": 18,
+      "widthScale": 0.36,
+      "heightScale": 0.55,
+      "maximumReading": 112,
+      "primaryHeight": 36
+    },
+    "clock.digits": {
+      "inset": 16,
+      "widthScale": 0.58,
+      "heightScale": 0.4,
+      "maximumReading": 112,
+      "primaryHeight": 48
+    },
+    "clock.dial": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 64
+    },
+    "media.transport": {
+      "inset": 12,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "media.panel": {
+      "inset": 16,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 100
+    },
+    "media.primary": {
+      "inset": 12,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "volume.panel": {
+      "inset": 16,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 100
+    },
+    "volume.transport": {
+      "inset": 12,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "volume.column": {
+      "inset": 12,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 152
+    },
+    "action.tile": {
+      "inset": 14,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "action.capsule": {
+      "inset": 12,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "action.icon": {
+      "inset": 10,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 48
+    },
+    "text.note": {
+      "inset": 16,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 32
+    },
+    "text.heading": {
+      "inset": 16,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 32
+    },
+    "text.label": {
+      "inset": 12,
+      "widthScale": 0.34,
+      "heightScale": 0.4,
+      "maximumReading": 72,
+      "primaryHeight": 24
+    },
+    "media.poster": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "media.vinyl": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "media.editorial": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "metric.spark": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "metric.led": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "system.split": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "system.quad": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "system.stack": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "action.deck": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "action.keys": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "action.list": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "launcher.grid": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "launcher.dock": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "launcher.list": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "clock.world": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "text.checklist": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "text.terminal": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "connection.card": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "connection.minimal": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "connection.detail": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "timer.capsule": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "timer.digital": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "timer.ring": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "volume.mute": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "pet-companion": {
+      "inset": 8,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "pet-stage": {
+      "inset": 8,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    },
+    "calendar.month": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "calendar.agenda": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "countdown.days": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "countdown.weeks": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "dpad.cross": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "dpad.round": {
+      "inset": 12,
+      "widthScale": 0.36,
+      "heightScale": 0.4,
+      "maximumReading": 84,
+      "primaryHeight": 24
+    },
+    "image.picture": {
+      "inset": 4,
+      "widthScale": 0.36,
+      "heightScale": 0.46,
+      "maximumReading": 84,
+      "primaryHeight": 48
+    }
+  }
+}

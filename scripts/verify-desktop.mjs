@@ -1,4 +1,3 @@
-// Uses WebView2's opt-in local debugging only in this developer test process.
 import { spawn, execFileSync } from "node:child_process";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
@@ -11,7 +10,6 @@ const exe = resolve(
     "src-tauri/target/release/PlumeLink.exe",
 );
 const port = 19331;
-// The acceptance target intentionally serves its pinned, locally generated TLS identity.
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 await mkdir("output/playwright", { recursive: true });
 await mkdir("artifacts", { recursive: true });
@@ -90,7 +88,7 @@ try {
   const fixturePaths = fixtureNames.map(name => join(fixtureDir, name));
   let fixtureIds = [];
   try {
-    for (const path of fixturePaths) await writeFile(path, "Desktop sharing regression fixture");
+    for (const path of fixturePaths) await writeFile(path, "Shared file content");
     const previousShares = (await invoke("desktop_state")).sharedFiles.map(file => file.id);
     const added = await invoke("transfer_action", { action: "addpaths", paths: fixturePaths });
     fixtureIds = added.sharedFiles.filter(file => !previousShares.includes(file.id)).map(file => file.id);
@@ -150,8 +148,6 @@ try {
         { encoding: "utf8" },
       ),
     );
-  // Tao retains WS_CAPTION for window behavior but removes its visual area in
-  // WM_NCCALCSIZE. Verify actual client geometry instead of that style bit.
   const frame = native("state");
   checks.nativeCaptionRemoved = frame.topInset <= Math.ceil(8 * frame.dpi / 96);
   checks.nativeFrameRemoved = frame.clientFillsWindow;

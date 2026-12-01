@@ -41,6 +41,11 @@ public final class RemoteSessionService extends Service {
     }
     private volatile KeepAliveSnapshot keepAliveSnapshot = new KeepAliveSnapshot("", "", "", "{}");
     private BackgroundControlConnection backgroundControl;
+    private volatile ConnectionProbe backgroundRouteProbe;
+    private volatile int backgroundRouteGeneration;
+    private boolean backgroundRouteRunning;
+    private String automaticBase="";
+    private final Runnable backgroundRouteRetry=this::recoverBackgroundRoute;
     private okhttp3.OkHttpClient controlClient;
     private int request, generation, percent;
     private int transferGeneration;
@@ -112,8 +117,11 @@ public final class RemoteSessionService extends Service {
         }, (state, code) -> {
             backgroundPhase = state;
             controlTerminalCode = code;
-            if (code != 0) { keepAlive = false; updateForeground(); }
+            boolean recoverable=("retrying".equals(state) || code==4409) && keepAlive && !controlForeground
+                && EndpointUtils.isUsbEndpoint(selectedBase) && new ComputerStore(this).autoConnection(selectedIdentity);
+            if (code != 0 && !recoverable) { keepAlive = false; updateForeground(); }
             emitKeepAlive();
+            if(recoverable) recoverBackgroundRoute();
         });
         WifiManager wifi = getApplicationContext().getSystemService(WifiManager.class);
         if (wifi != null) {
@@ -134,6 +142,53 @@ public final class RemoteSessionService extends Service {
     String computerIdentity() { return selectedIdentity; }
     String usbAccess() { return selectedUsbAccess; }
     String transportIdentity() { return selectedTransport; }
+    boolean hasAutomaticRoute(String identity) {return !automaticBase.isEmpty() && identity.equals(selectedIdentity);}
+    String takeAutomaticRoute(String identity) {
+        if(!hasAutomaticRoute(identity)) return "";
+        String value=automaticBase;automaticBase="";return value;
+    }
+    private void recoverBackgroundRoute() {
+        if(backgroundRouteRunning || destroyed || controlForeground || !keepAlive
+            || !EndpointUtils.isUsbEndpoint(selectedBase) || !new ComputerStore(this).autoConnection(selectedIdentity)) return;
+        if(hasActiveWork()) {main.removeCallbacks(backgroundRouteRetry);main.postDelayed(backgroundRouteRetry,3000);return;}
+        ComputerStore store=new ComputerStore(this);
+        String identity=selectedIdentity,pin=selectedPin,token=controlToken,original=selectedBase;
+        java.util.ArrayList<String> urls=new java.util.ArrayList<>(store.connectionProfile(identity).wireless);
+        String saved=store.wirelessEndpoint(identity);
+        if(ConnectionProfile.wirelessUrl(saved) && !urls.contains(saved)) urls.add(0,saved);
+        if(urls.isEmpty()) {if(controlTerminalCode==4409) {keepAlive=false;updateForeground();} return;}
+        int mark=++backgroundRouteGeneration;long deadline=SystemClock.elapsedRealtime()+12000;
+        backgroundRouteRunning=true;
+        new Thread(()->{
+            String found="";
+            for(String url:urls) {
+                if(mark!=backgroundRouteGeneration || SystemClock.elapsedRealtime()>deadline) break;
+                ConnectionProbe probe=new ConnectionProbe();backgroundRouteProbe=probe;
+                if(RoutePolicy.verified(identity,pin,probe.inspect(url))) {found=url;break;}
+            }
+            String target=found;
+            main.post(()->{
+                backgroundRouteRunning=false;
+                if(mark!=backgroundRouteGeneration || destroyed || controlForeground || hasActiveWork() || !keepAlive
+                    || !selectedBase.equals(original) || !selectedIdentity.equals(identity) || !selectedPin.equals(pin)
+                    || !controlToken.equals(token) || !token.equals(store.token(identity)) || !store.autoConnection(identity)
+                    || "connected".equals(backgroundPhase)) return;
+                if(target.isEmpty()) {
+                    if(controlTerminalCode==4409) main.postDelayed(()->{if(mark==backgroundRouteGeneration) recoverBackgroundRoute();},8000);
+                    return;
+                }
+                store.bindTrustedIdentity(target,Uri.parse(target).getHost(),identity,pin);
+                store.rememberComputer(target,identity);
+                selectComputer(target,identity,pin,"");
+                automaticBase=target;setControlCredentials(token);startBackgroundConnection();updateForeground();
+            });
+        },"PlumeLink-background-route").start();
+    }
+    private void cancelBackgroundRoute() {
+        backgroundRouteGeneration++;
+        main.removeCallbacks(backgroundRouteRetry);
+        if(backgroundRouteProbe!=null) {backgroundRouteProbe.cancel();backgroundRouteProbe=null;}
+    }
     void selectComputer(String url, String identity, String pin) {
         selectComputer(url, identity, pin, new ComputerStore(this).usbAccess(url));
     }
@@ -274,6 +329,7 @@ public final class RemoteSessionService extends Service {
     }
     void foreground(Object host) {
         if (host != controlHost) return;
+        cancelBackgroundRoute();
         controlForeground = true;
         stopBackgroundConnection();
         if (controlTerminalCode == 4001) controlTerminalCode = 0;
@@ -370,6 +426,7 @@ public final class RemoteSessionService extends Service {
     }
     void stopMicrophone(int id) { if (id == request) stopMicrophone(); }
     void stopAll() {
+        cancelBackgroundRoute();automaticBase="";
         stopBackgroundConnection(); controlToken = ""; controlTerminalCode = 0;
         if (controlClient != null) {
             controlClient.dispatcher().executorService().shutdown(); controlClient.connectionPool().evictAll(); controlClient = null;

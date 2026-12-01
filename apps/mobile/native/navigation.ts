@@ -1,1 +1,1 @@
-export type Destination = "remote" | "files" | "settings" | "keyboard" | "windows";
+export type Destination = "hub-settings" | "hub" | "remote" | "files" | "settings" | "keyboard" | "windows";

@@ -792,6 +792,7 @@ mod tests {
 
     #[test]
     fn high_integrity_command_allowlist() {
+        assert!(!elevated_command(&Command::VolumeSet {level:50,endpoint:"a".repeat(32)}));
         assert!(elevated_command(&Command::Move { dx: 1, dy: 0 }));
         assert!(elevated_command(&Command::Text { text: "ok".into() }));
         assert!(elevated_command(&Command::Media { action: crate::protocol::Media::Playpause }));

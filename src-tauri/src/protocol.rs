@@ -35,6 +35,11 @@ pub enum Command {
     Volume {
         action: Volume,
     },
+    #[serde(rename = "volume-set")]
+    VolumeSet {
+        level: u8,
+        endpoint: String,
+    },
     Media {
         action: Media,
     },
@@ -239,6 +244,13 @@ impl Command {
                     && (0..modifiers.len()).all(|i| !modifiers[i + 1..].contains(&modifiers[i]))
             }
             Self::Click { count, .. } => *count == 1 || *count == 2,
+            Self::VolumeSet { level, endpoint } => {
+                *level <= 100
+                    && endpoint.len() == 32
+                    && endpoint
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+            }
             Self::Text { text } => {
                 !text.is_empty()
                     && text.encode_utf16().count() <= 1000

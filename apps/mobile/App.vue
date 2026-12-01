@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import {reconnectIntent} from '../../shared/hub/connection-card';
 import { computed, onMounted, onUnmounted, ref, watch, watchEffect } from "vue";
 import { displayMessage, languageOptions, languagePreference, locale, t } from "../../shared/i18n";
 import { errorText, formatBytes } from "../../shared/format";
@@ -8,6 +9,8 @@ import { androidBridge } from "./native/bridge";
 import { useConnection } from "./connection";
 import { useWindowPicker } from "./composables/useWindowPicker";
 import { useConnectionRecovery } from "./composables/useConnectionRecovery";
+import { useHub } from "./hub/useHub";
+import { useConnectionRoutes } from "./composables/useConnectionRoutes";
 import { downloadRecoveryLabel, downloadRecoveryStatus, useFileTransfers } from "./composables/useFileTransfers";
 import { useSharedFiles, type SharedSelectionFile } from "./composables/useSharedFiles";
 import { useTouchpad } from "./composables/useTouchpad";
@@ -39,12 +42,13 @@ const canText = computed(() => online.value && remote.permissions.value.text && 
 const canFiles = computed(() => online.value && remote.permissions.value.files);
 const canPower = computed(() => online.value && remote.permissions.value.power && hasControl.value);
 
-type Panel = "shortcut-plans" | "applications" | "unfinished" | "shared-file" | "microphone" | "keyboard" | "more" | "settings" | "windows" | "pair" | "shutdown" | "files" | "folder" | "connection" | "help";
+type Panel = "hub" | "shortcut-plans" | "applications" | "unfinished" | "shared-file" | "microphone" | "keyboard" | "more" | "settings" | "windows" | "pair" | "shutdown" | "files" | "folder" | "connection" | "help";
 const panel = ref<Panel | null>(null);
 const destination = ref<Destination>("remote");
 const code = ref("");
 const input = ref("");
 const sending = ref(false);
+const inputPending = ref(0);
 const feedback = ref("");
 const switcher = ref(false);
 const switchExpired = ref(false);
@@ -68,6 +72,8 @@ const connectionRecovery = useConnectionRecovery(android, remote, input,
 const {
   sensitivity,
   keepAwake,
+  hideStatusBar,
+  hubFullscreen,
   keepAlive,
   haptics,
   hardwareVolume,
@@ -92,6 +98,30 @@ const {
   immersive,
   syncWakeLock,
 } = useMobileSettings(android, online, destination, mode => remote.setResponseMode(mode));
+const hub = useHub(android, remote, {
+  connection:{
+    status:remote.connectionBadgeLabel,transport:remote.transport,
+    retry:()=>reconnectIntent(status.value,remote.usbExpired.value,transferBusy.value||microphoneActive.value||sending.value||pairing.value,connectionRecovery.available.value),
+    activate(intent){
+      if(intent==="switch"){android?.changeComputer();return;}
+      if(intent==="pair"){openPanel("pair");return;}
+      if(intent==="details"||intent==="find"){
+        openPanel("connection");
+        if(intent==="find")connectionRecovery.recover();
+        return;
+      }
+      if(intent==="restart")remote.suspend();
+      remote.resume();
+    }
+  },
+  managing:computed(()=>destination.value==="hub-settings"),finish:()=>navigate("hub"),
+  visible: computed(() => destination.value === "hub" && !panel.value), foreground: pageForeground, online,
+  monitorAllowed: computed(() => remote.permissions.value.input),
+  allowed: command => command.type === "text" ? canText.value : canInput.value,
+  latency: () => remote.latency.value,
+  open: () => openPanel("hub"), close: () => closePanel(), notice: text => notice(text),
+});
+watch(hub.enabled, enabled => {if (!enabled && destination.value === "hub") navigate("remote");});
 const { editing: customEditing, draft: customDraft, group: customGroup, error: customError, models: shortcutModels,
   toggle: toggleCustomModifier, save: saveCustomShortcut, close: closeCustomShortcut } = useCustomShortcut([shortcutA, shortcutB, shortcutC]);
 const currentShortcuts = () => [shortcutA, shortcutB, shortcutC].map((slot, index) => ({
@@ -148,8 +178,20 @@ const touchpad = useTouchpad({
   clearRemoteMotion: () => remote.clearMotion(),
   onMotionSent: clearSwitchTimer,
 });
+let lastNativeInteraction = 0;
+const connectionRoutes = useConnectionRoutes(android, {
+  ready: () => pageForeground.value && Date.now() - lastNativeInteraction > 1200 && !touchpad.touching.value
+    && !directionalRepeat.active && !volumeRepeat.active && !inputPending.value && !windowSwitching.value && !openingTaskView.value
+    && !sending.value && !pairing.value && !transferBusy.value && !microphoneActive.value
+    && !hub.runtime.busy.value && !hub.stage.value && !sharedSelection.submitting.value && (!panel.value || panel.value === "connection"),
+  draft: () => input.value,
+  release: () => { resetInteraction(); remote.suspend(); },
+  resume: () => remote.resume(),
+});
+watch(status, () => connectionRoutes.refresh());
 
 async function action(command: Command, haptic = true) {
+  inputPending.value++;
   if (command.type === "release") {
     touchpad.clearMotion();
     remote.clearMotion();
@@ -167,7 +209,7 @@ async function action(command: Command, haptic = true) {
   } catch (e) {
     if (online.value && command.type !== "release") notice(errorText(e, t("操作失败")));
     return false;
-  }
+  } finally { inputPending.value--; }
 }
 
 function resetInteraction() {
@@ -183,6 +225,7 @@ function cancelInteraction() {
 }
 
 function navigate(next: Destination) {
+  if (hub.stage.value) hub.close();
   if (destination.value === next) {
     if (next === "files" && !filesLoading.value) void loadFiles();
     return;
@@ -203,15 +246,18 @@ watch(destination, next => {
 function handleBack() {
   if (customEditing.value !== null) { closeCustomShortcut(); return true; }
   if (nativeChoices.value) { nativeChoices.value = ""; return true; }
+  if (panel.value === "hub") {hub.back();return true;}
   if (panel.value === "shortcut-plans") { if (!plans.back()) leaveShortcutPlans(); return true; }
   if (android?.renderNativeUi && panel.value) { closePanel(); return true; }
   if (destination.value === "windows" && windowSearchShown.value) { toggleWindowSearch(); return true; }
+  if(destination.value==="hub-settings"){navigate("settings");return true;}
+  if(destination.value==='hub'&&hubFullscreen.value){hubFullscreen.value=false;return true;}
   if (destination.value !== "remote") { navigate("remote"); return true; }
   if (focusMode.value) { focusMode.value = false; return true; }
   return false;
 }
 
-const screenTitle = computed(() => ({ remote: t("遥控"), files: t("文件"), settings: t("设置"), keyboard: t("键盘"), windows: t("切换窗口") })[destination.value]);
+const screenTitle = computed(() => ({ "hub-settings":t("HuB 方案"),hub: t("HuB"), remote: t("遥控"), files: t("文件"), settings: t("设置"), keyboard: t("键盘"), windows: t("切换窗口") })[destination.value]);
 const directionalRepeat = new DirectionalRepeat({
   enabled: () => canInput.value && destination.value === "remote" && controlMode.value === "dpad" && !panel.value && customEditing.value === null,
   send: (key, repeating) => action({ type: "key", key }, !repeating),
@@ -224,6 +270,7 @@ const volumeRepeat = new DirectionalRepeat<"up" | "down">({
 });
 watch(hardwareVolumeActive, () => volumeRepeat.stop(), { flush: "sync" });
 const titles = computed(() => ({
+  hub: t("HuB"),
   "shortcut-plans": t("快捷方案"),
   microphone: t("麦克风状态与帮助"),
   "shared-file": t("文件"),
@@ -482,11 +529,13 @@ if (nativeMic) watch(nativeMic.mode, mode => {
 const nativeActions = new Map<string, (value: unknown) => unknown>();
 function nativeEvent(event: Event) {
   if (!currentNativeInput((event as CustomEvent<unknown>).detail,pageForeground.value,android?.getInputEpoch?.())) return;
+  lastNativeInteraction = Date.now();
   dispatchNativeAction(nativeActions, (event as CustomEvent<unknown>).detail, nativeSheetRevision.value, nativeSheetOpen.value, nativeScreenRevision.value);
 }
 function nativePointer(event: Event) {
   const point = (event as CustomEvent<NativePointer | NativePointerMoveBatch>).detail;
   if (!currentNativeInput(point,pageForeground.value,android?.getInputEpoch?.())) return;
+  lastNativeInteraction = Date.now();
   if (point.phase === "move-batch") {
     touchpad.moveTogether(point.contacts);
     return;
@@ -513,6 +562,7 @@ watch([panel, nativeChoices, customEditing], () => { nativeSheetRevision.value++
 if (nativeMic) watch(nativeMic.mode, (mode, previous) => {
   if (panel.value === "microphone" && (mode === "locked") !== (previous === "locked")) nativeSheetRevision.value++;
 }, { flush: "sync" });
+watch(hub.stage, () => {nativeSheetRevision.value++;}, {flush: "sync"});
 watch([plans.stage, plans.selected], () => { nativeSheetRevision.value++; }, { flush: "sync" });
 watch(destination, () => { nativeScreenRevision.value++; }, { flush: "sync" });
 const shortcutQuery = ref("");
@@ -532,7 +582,7 @@ function nativeEdit(id: keyof typeof editRevisions, model: { value: string }, la
 }
 if (nativeUi) watchEffect(() => {
   nativeActions.clear();
-  nativeActions.set("back-remote", () => navigate("remote"));
+  nativeActions.set("back-remote", () => navigate(destination.value==="hub-settings"?"settings":"remote"));
   if (hardwareVolumeActive.value) for (const direction of ["up", "down"] as const) {
     nativeActions.set("hardware-volume-" + direction, value => {
       if (value === true) volumeRepeat.press(direction);
@@ -785,6 +835,8 @@ if (nativeUi) watchEffect(() => {
         });
       });
     }
+  } else if((destination.value === "hub"||destination.value === "hub-settings")) {
+    controls.push(...hub.render(nativeActions).controls);
   } else {
     controls.push(heading("touch-heading", t("触控与反馈")));
     choice("control-mode", t("操控形式"), controlMode, [
@@ -809,6 +861,9 @@ if (nativeUi) watchEffect(() => {
       toggle("haptics", t("触觉反馈"), haptics, t("操作成功后轻触反馈")), heading("display", t("显示")));
     choice("language", t("语言"), languagePreference, languageOptions.value);
     choice("theme", t("外观"), theme, [{ value: "system", label: t("跟随系统") }, { value: "light", label: t("浅色") }, { value: "dark", label: t("深色") }]);
+    controls.push(toggle("hide-status-bar",t("隐藏状态栏"),hideStatusBar,""));
+    controls.push(toggle("hub-enabled", t("HuB"), hub.enabled, t("创建自己的电脑监控与控制面板")));
+    if(hub.enabled.value)controls.push({...button("hub-settings",t("HuB 方案"),()=>navigate("hub-settings")),icon:"grid"});
     controls.push(toggle("awake", t("保持屏幕常亮"), keepAwake, t("仅在前台连接电脑时生效")),
       toggle("alive", t("应用保活"), keepAlive, keepAliveFailed.value ? t("后台服务未能启动，请检查系统的后台运行限制")
         : backgroundProtocolUnsupported.value ? t("请同时更新手机和电脑端，以使用后台连接") : t("连接电脑时在后台保持运行，并显示常驻通知")));
@@ -837,6 +892,9 @@ if (nativeUi) watchEffect(() => {
     controls.push({ ...text("settings-footnote", t("羽连 PlumeLink")), detail: t("让控制触手可及") });
   }
 
+  if(panel.value === "hub") {
+    const view=hub.render(nativeActions);sheetTitle=view.title;sheet.push(...view.sheet);sheetFooter.push(...view.footer);
+  }
   if (panel.value === "shortcut-plans") {
     const stage = plans.stage.value;
     const chosen = plans.plan.value;
@@ -1012,6 +1070,12 @@ if (nativeUi) watchEffect(() => {
       if (status.value === "unpaired") openPanel("pair");
       else remote.resume();
     })] : []));
+    if (!online.value && connectionRoutes.canWake.value) sheet.push({ ...button("wake-pc", connectionRoutes.waking.value ? t("正在等待电脑唤醒…") : t("唤醒电脑"),
+      connectionRoutes.wake, !connectionRoutes.waking.value), icon: "monitor" });
+    if (connectionRoutes.message.value) sheet.push(text("wake-message", connectionRoutes.message.value));
+    if (android?.setAutomaticConnection) sheet.push({ kind: "switch", id: "auto-connection", label: t("自动切换连接"),
+      detail: t("优先使用 USB，不可用时连接同一台电脑的无线入口"), value: connectionRoutes.automatic.value });
+    nativeActions.set("auto-connection", value => connectionRoutes.toggle(value === true));
     if (connectionRecovery.available.value) {
       sheet.push({ ...button("connection-find", connectionRecovery.busy.value ? t("正在查找这台电脑…") : t("查找并重新连接"),
         connectionRecovery.recover, !connectionRecovery.busy.value), icon: "refresh" });
@@ -1059,21 +1123,21 @@ if (nativeUi) watchEffect(() => {
     }
     if (customError.value) sheet.push({ ...text("custom-key-error", customError.value), kind: "notice", tone: "error" });
   }
-  nativeActions.set("dismiss", () => { if (customEditing.value !== null) closeCustomShortcut(); else if (nativeChoices.value) nativeChoices.value = ""; else closePanel(); });
+  nativeActions.set("dismiss", () => { if(panel.value === "hub") {hub.back();return;} if (customEditing.value !== null) closeCustomShortcut(); else if (nativeChoices.value) nativeChoices.value = ""; else closePanel(); });
   nativeActions.set("dismiss-feedback", dismissFeedback);
   const dismissAction = bindSheetActions(nativeActions, [...sheet, ...sheetActions, ...sheetFooter], nativeSheetRevision.value);
-  const keepDialPosition = immersive.value && destination.value === "remote" && controlMode.value === "dpad";
-  const nav = ((immersive.value && !keepDialPosition) || destination.value === "keyboard" || destination.value === "windows") ? [] : ([
-    ["remote", t("遥控")], ["files", t("文件")], ["settings", t("设置")],
-  ] as const).map(([id, label]) => button("nav-" + id, label, () => navigate(id), destination.value !== id));
+  nativeActions.set("nav-hub",value=>{if(destination.value==='hub'&&value&&typeof value==='object'&&(value as {double?:boolean}).double===true)hubFullscreen.value=true;else navigate("hub");});
+  const nav = (immersive.value || destination.value === "keyboard" || destination.value === "windows" || destination.value === "hub-settings") ? [] : ([
+    ["remote", t("遥控")], ["files", t("文件")], ...(hub.enabled.value ? [["hub", t("HuB")] as const] : []), ["settings", t("设置")],
+  ] as const).map(([id, label]) => id==='hub'?{kind:'button' as const,id:'nav-hub',label,enabled:destination.value!==id,hint:destination.value===id?t('双击进入全屏'):undefined,activateLabel:destination.value===id?t('进入全屏'):undefined}:button("nav-" + id, label, () => navigate(id), destination.value !== id));
   const connection = { ...button("connection-chip", connectionLabel.value, () => openPanel(status.value === "unpaired" && !remote.usbExpired.value ? "pair" : "connection")),
     status: online.value ? remote.quality.value : status.value,
     hint: remote.connectionBadgeLabel.value,
     detail: online.value && remote.latency.value !== null ? remote.latency.value + " ms" : "" };
   const screenActions = bindScreenActions(nativeActions, [connection, ...controls, ...nav], nativeScreenRevision.value);
   android?.renderNativeUi?.(JSON.stringify({
-    destination: destination.value, side: padOnRight.value, title: screenTitle.value, sessionStatus: status.value, fileTransferAllowed: canFiles.value,
-    subtitle: android?.getComputerName?.(), connection, controls, nav, keepDialPosition, feedback: displayMessage(feedback.value),
+    destination: destination.value, hubFullscreen:destination.value==='hub'&&hubFullscreen.value, side: padOnRight.value, title: screenTitle.value, sessionStatus: status.value, fileTransferAllowed: canFiles.value, textDraft: input.value,
+    subtitle: android?.getComputerName?.(), connection, controls, nav, remoteFocus: immersive.value && destination.value === "remote", feedback: displayMessage(feedback.value),
     dark: darkAppearance.value, microphone, hardwareVolume: hardwareVolumeActive.value,
     sheetKey: customEditing.value !== null ? "custom-key-editor" : nativeChoices.value || (panel.value === "shortcut-plans" ? "shortcut-plans-" + plans.stage.value : panel.value), sheetTitle, sheetIcon, sheetActions, sheetFooter, sheet,
     dismissAction, screenActions,

@@ -21,7 +21,7 @@ export async function verifyDesktopReceive(page, output) {
   const checks = [];
   for (const [language, dict] of Object.entries(dicts)) {
     const text = key => dict[key] || key;
-    await page.locator('nav > button').nth(3).click();
+    await page.locator('.desktop-sidebar nav > button').last().click();
     await page.locator('#desktop-language').selectOption(language);
     await page.evaluate(files => {
       window.__state.receivedFiles = files;

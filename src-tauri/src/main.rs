@@ -464,6 +464,37 @@ fn quit(app: &tauri::AppHandle) {
     });
 }
 #[tauri::command]
+async fn pick_screen_color(window:tauri::WebviewWindow)->Result<Option<String>,String>{
+    local(&window)?;
+    tauri::async_runtime::spawn_blocking(plumelink::screen_color::pick).await.map_err(|_|"屏幕取色失败，请重试。")?
+}
+#[tauri::command]
+async fn hub_action(window:tauri::WebviewWindow,service:tauri::State<'_,Arc<Service>>,action:String,revision:Option<u64>,plans:Option<Vec<plumelink::hub_layout::Plan>>,current:Option<String>,protected:Option<Vec<plumelink::hub_exchange::AssetKey>>)->Result<plumelink::hub_layout::Library,String> {
+    local(&window)?;let hub=service.store.lock().unwrap().hub.clone();
+    tauri::async_runtime::spawn_blocking(move||{let mut store=hub.lock().unwrap();if let Some(protected)=protected{store.maintain_assets(Some(protected),false,std::time::Duration::ZERO)?;}match action.as_str(){"list"=>store.read(),"save-local"=>store.save_local(revision.ok_or("HuB 方案版本无效")?,plans.ok_or("HuB 方案无效")?),"save"=>store.save_scoped(revision.ok_or("HuB 方案版本无效")?,plans.ok_or("HuB 方案无效")?,current.as_deref()),_=>Err("HuB 操作无效".into())}}).await.map_err(|_|"HuB 操作未能完成")?
+}
+#[tauri::command]
+async fn hub_resource_action(window:tauri::WebviewWindow,service:tauri::State<'_,Arc<Service>>,request:plumelink::hub_resources::Request)->Result<serde_json::Value,String>{
+ local(&window)?;let hub=service.store.lock().unwrap().hub.clone();let devices=service.store.lock().unwrap().get().devices.into_iter().filter(|d|d.permissions.input||d.permissions.text).map(|d|(d.id,d.name)).collect();let owner=window.hwnd().map_err(|_|"无法打开系统选择器")?.0 as usize;
+ tauri::async_runtime::spawn_blocking(move||plumelink::hub_resources::run(hub,request,devices,owner)).await.map_err(|_|"HuB 操作未能完成")?
+}
+#[tauri::command]
+async fn pet_asset_action(window:tauri::WebviewWindow,service:tauri::State<'_,Arc<Service>>,action:String,id:Option<String>,source:Option<String>)->Result<serde_json::Value,String>{
+    local(&window)?;
+    let hub=service.store.lock().unwrap().hub.clone();
+    tauri::async_runtime::spawn_blocking(move||{
+        let mut store=hub.lock().unwrap();
+        if matches!(action.as_str(),"put"|"image-put"){let _=store.maintain_assets(None,true,std::time::Duration::from_secs(7*24*3600));}
+        match action.as_str(){
+            "image-put"=>store.image_assets.put(source.as_deref().ok_or("缺少图片素材")?).and_then(|asset|serde_json::to_value(asset).map_err(|_|"图片无法保存".into())),
+            "image-read"=>store.image_assets.data_url(id.as_deref().ok_or("缺少图片素材标识")?).map(|source|serde_json::json!({"source":source})),
+            "put"=>store.pet_assets.put(source.as_deref().ok_or("缺少伙伴素材")?).and_then(|asset|serde_json::to_value(asset).map_err(|_|"伙伴素材无法保存".into())),
+            "read"=>store.pet_assets.data_url(id.as_deref().ok_or("缺少伙伴素材标识")?).map(|source|serde_json::json!({"source":source})),
+            _=>Err("伙伴素材操作无效".into())
+        }
+    }).await.map_err(|_|"伙伴素材操作未能完成")?
+}
+#[tauri::command]
 async fn application_action(
     window: tauri::WebviewWindow,
     service: tauri::State<'_, Arc<Service>>,
@@ -766,6 +797,10 @@ fn main() {
             transfer_action,
             receive_action,
             application_action,
+            hub_action,
+            hub_resource_action,
+            pet_asset_action,
+            pick_screen_color,
             device_action,
             admin_action,
             diagnostic_action,

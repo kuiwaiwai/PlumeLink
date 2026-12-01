@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from "vue";
+import { nextTick, onMounted, ref, watch } from "vue";
 import { invoke } from "@tauri-apps/api/core";
 import { Monitor, Folder, ChevronDown, Pencil, X } from "@lucide/vue";
+import { applicationCatalogRevision, notifyHubApplicationsChanged } from "../composables/useHubApplications";
 import { errorText } from "../../../shared/format";
 import { t, displayMessage } from "../../../shared/i18n";
 type Entry = { id: string; name: string; path: string; kind?: "application" | "folder" };
@@ -32,6 +33,7 @@ async function manage(action: Action, id?: string, name?: string) {
   try {
     entries.value = await invoke<Entry[]>("application_action", { action, id, name });
     if (!entries.value.some(entry => entry.id === editing.value)) editing.value = "";
+    if (action !== "list") notifyHubApplicationsChanged();
     removed = action === "remove";
     return true;
   }
@@ -86,10 +88,11 @@ async function closeEditor(id = editing.value) {
   await nextTick();
   document.getElementById("rename-app-" + id)?.focus();
 }
+watch(applicationCatalogRevision, () => { if (!busy.value) void manage("list"); }, { flush: "sync" });
 onMounted(() => { void manage("list"); });
 </script>
 <template>
-  <details class="settings settings-subsection">
+  <details id="pc-shortcuts" class="settings">
     <summary><span class="section-title"><Monitor aria-hidden="true" />{{ t('电脑快捷入口') }}</span><ChevronDown aria-hidden="true" /></summary>
     <div class="details-body application-settings" :aria-busy="busy">
       <p>{{ t('添加应用或文件夹，在手机快捷操作中选择“快捷启动”。') }}</p>

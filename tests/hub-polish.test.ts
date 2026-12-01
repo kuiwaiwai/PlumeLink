@@ -1,0 +1,20 @@
+import {expect,it} from 'vitest';
+import {mediaCardLayout,mediaTextRows} from '../shared/hub/media-card-layout';
+import cases from '../shared/hub/media-card-cases.json';
+import {hubIcons} from '../apps/desktop-ui/hub-icons';
+import {shortcutIconNames} from '../shared/hub/icons';
+import {hubKeyHint} from '../shared/hub/key-presentation';
+import {defaultActionKeys} from '../shared/hub/actions';
+import {clockPresentation,monitorReading} from '../shared/hub/presentation';
+import {newWidget} from '../shared/hub/model';
+it.each(cases)('keeps media regions within $name',c=>{const r=mediaCardLayout(c.width,c.height,c.padding,c.variant,c.share,c.count,c.artwork,c.timeline,c.target);expect(r).toEqual(c.expected);for(const region of [r.cover,r.copy,r.keys,r.time]){expect(region.x).toBeGreaterThanOrEqual(0);expect(region.y).toBeGreaterThanOrEqual(0);expect(region.width).toBeGreaterThanOrEqual(0);expect(region.height).toBeGreaterThanOrEqual(0);expect(region.x+region.width).toBeLessThanOrEqual(c.width+.01);expect(region.y+region.height).toBeLessThanOrEqual(c.height+.01);}if(r.time.height)expect(r.copy.y+r.copy.height).toBeLessThanOrEqual(r.time.y);});
+it('keeps the record visible in a two-cell-square player',()=>{const r=mediaCardLayout(160,160,12,'media-vinyl',46,3,true,true);expect(r.stacked).toBe(true);expect(r.cover.width).toBeGreaterThanOrEqual(40);expect(r.keys.width).toBeGreaterThanOrEqual(144);expect(r.keys.height).toBe(48);});
+it('allows a large cover without squeezing the transport buttons',()=>{const a=mediaCardLayout(320,160,12,'media-editorial',25,3,true,true),b=mediaCardLayout(320,160,12,'media-editorial',66,3,true,true);expect(b.cover.width).toBeGreaterThan(a.cover.width);expect(b.keys.y).toBeGreaterThanOrEqual(b.cover.y+b.cover.height);expect(b.keys.width).toBeGreaterThanOrEqual(144);});
+it('uses compact horizontal transport and preserves title space',()=>{const r=mediaCardLayout(340,112,12,'media-transport',46,3,true,true);expect(r.side).toBe(true);expect(r.copy.width).toBeGreaterThanOrEqual(108);expect(r.cover.width).toBe(0);});
+it('prioritizes the track title over secondary metadata',()=>{for(const height of [26,42,60,100]){const r=mediaTextRows(height,true,true,true);expect(r.title).toBeGreaterThanOrEqual(26);expect(Object.values(r).reduce((a,b)=>a+b,0)).toBe(height);}});
+it('renders every selectable icon without a keyboard fallback',()=>expect(Object.keys(hubIcons).sort()).toEqual([...shortcutIconNames].sort()));
+it('uses one consistent shortcut hint in the editor and phone',()=>expect(hubKeyHint(defaultActionKeys()[0])).toBe('WIN+SHIFT+S'));
+it('respects the clock date toggle with a selected time zone',()=>{const w=newWidget('clock','Clock');w.clockFormat='seconds';w.options={...w.options,timeZone:'Asia/Tokyo',clockShowDate:true};const now=Date.UTC(2026,10,27,23);expect(clockPresentation(w,now,'en').secondary).toContain('28');w.options.clockShowDate=false;expect(clockPresentation(w,now,'en').secondary).toBe('');});
+
+it('shows the exact memory amount alongside percentage with matching units',()=>{const w={...newWidget('metric','Memory'),metric:'memory' as const};const values={memory:68.75,memoryUsed:22*1024**3,memoryTotal:32*1024**3};expect(monitorReading(w,values,'en')).toMatchObject({value:'69',unit:'%',secondary:'22.0 / 32.0 GiB'});expect(monitorReading({...w,metric:'memoryUsed'},values,'en').secondary).toBe('32.0 GiB total · 69%');w.options={unitSystem:'decimal'};expect(monitorReading(w,values,'en').secondary).toBe('23.6 / 34.4 GB');});
+it('does not fabricate memory capacities when totals are unavailable or invalid',()=>{const w={...newWidget('metric','Memory'),metric:'memory' as const};for(const memoryTotal of [undefined,0,NaN,Infinity,10])expect(monitorReading(w,{memory:60,memoryUsed:20,memoryTotal},'en').secondary).toBe('');expect(monitorReading(w,{},'en').value).toBe('—');});

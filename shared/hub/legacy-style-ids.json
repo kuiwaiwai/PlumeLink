@@ -1,0 +1,20 @@
+[
+  "metric-value",
+  "metric-edge",
+  "metric-ring",
+  "clock-editorial",
+  "clock-stack",
+  "clock-dial",
+  "media-transport",
+  "media-split",
+  "media-focus",
+  "volume-rocker",
+  "volume-strip",
+  "volume-column",
+  "action-tile",
+  "action-capsule",
+  "action-icon",
+  "text-note",
+  "text-heading",
+  "text-label"
+]

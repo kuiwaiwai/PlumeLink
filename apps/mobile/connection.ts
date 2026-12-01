@@ -1,3 +1,4 @@
+import {readResponseBytes} from "./limited-response";
 import { t } from "../../shared/i18n";
 import { androidBridge } from "./native/bridge";
 import { computed, ref } from "vue";
@@ -6,6 +7,7 @@ import type { Motion } from "./qft-transport";
 import { storage } from "./storage";
 import { loadQftKernel, QftTransport, supportsQft } from "./qft-transport";
 import { thumbnail } from "../../shared/thumbnail";
+import { checkEndpointIdentity } from "./endpoint-identity";
 
 export type ConnectionQuality = "unknown" | "good" | "fair" | "poor";
 
@@ -154,6 +156,7 @@ export function useConnection() {
   function setBackgroundAllowed(enabled: boolean) { backgroundAllowed = enabled; }
   let pairingController: AbortController | undefined;
   let credentialGeneration = 0;
+  let identityCheck: AbortController | undefined;
   let samples: number[] = [];
   let responseMode = "balanced";
   const qft2 = ref(false);
@@ -280,15 +283,34 @@ export function useConnection() {
     adminGranted.value = false;
     recentController.value = "";
   }
-  function connect() {
+  async function connect() {
     clearTimeout(retry);
     if (!token || !mayRun() || suspended) return;
     if (nativeCredentials?.isControlForegroundReady?.() === false) return;
+    if (identityCheck) return;
     if (socket && socket.readyState < WebSocket.CLOSING) return;
     if (phase.value === "failed") phase.value = "retrying";
     clearInterval(heartbeat);
     status.value = "connecting";
     message.value = t('正在连接电脑…');
+    if (nativeCredentials?.getComputerIdentity) {
+      const checking = new AbortController(), generation = credentialGeneration;
+      identityCheck = checking;
+      const timeout = setTimeout(() => checking.abort(), 4500);
+      try {
+        const result = await checkEndpointIdentity(nativeCredentials.getComputerIdentity(), usb ? nativeCredentials.getUsbSessionTag?.() || "" : "", checking.signal);
+        if (generation !== credentialGeneration || suspended) return;
+        if (result === "expired") { expireUsb(); return; }
+        if (result === "changed") {
+          suspend(); message.value = t("电脑身份已变化，请重新核对此电脑"); nativeCredentials.verifyCurrentComputer?.(); return;
+        }
+      } catch {
+        if (generation !== credentialGeneration || suspended) return;
+        status.value = "offline"; phase.value = "failed";
+        message.value = t('连接失败，请检查电脑服务、Wi-Fi 和防火墙'); scheduleReconnect(); return;
+      } finally { clearTimeout(timeout); if (identityCheck === checking) identityCheck = undefined; }
+      if (nativeCredentials.isControlForegroundReady?.() === false) return;
+    }
     let ws: WebSocket;
     try {
       ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${usbAccess ? `?usb=${usbAccess}` : ""}`);
@@ -510,6 +532,7 @@ export function useConnection() {
   }
   function suspend() {
     credentialGeneration++;
+    identityCheck?.abort(); identityCheck = undefined;
     pairingController?.abort();
     suspended = true;
     phase.value = usbExpired.value ? "failed" : "paused";
@@ -587,10 +610,21 @@ export function useConnection() {
       init.signal?.removeEventListener("abort", abortParent);
     }
   }
-  function api(path: string, init: RequestInit = {}) {
+  function apiBytes(path:string,init:RequestInit={},maximum=20*1024*1024){
+    return request(path,init,async response=>{
+      if(!response.ok)throw new Error('asset-unavailable');
+      const types=path.startsWith('/api/hub/images/')?['image/png','image/gif']:['image/png','image/webp'];
+      if(!types.includes(response.headers.get('content-type')?.split(';')[0]||''))throw new Error('asset-type');
+      return readResponseBytes(response,maximum);
+    });
+  }
+  function api(path: string, init: RequestInit = {},maximum?:number) {
     return request(path, init, async response => {
-      // Keep cancellation and the timeout active until the response body arrives.
-      await response.clone().arrayBuffer();
+      const copy=response.clone();
+      try{
+        if(maximum!==undefined)await readResponseBytes(copy,maximum);
+        else await copy.arrayBuffer();
+      }catch(error){void response.body?.cancel().catch(()=>{});void copy.body?.cancel().catch(()=>{});throw error;}
       return response;
     });
   }
@@ -643,5 +677,5 @@ export function useConnection() {
       throw new Error(result.error || t("切换窗口失败"));
     });
   }
-  return { status, message, usbExpired: computed(() => usbExpired.value), connectionLabel, connectionBadgeLabel, latency, jitter, quality, qualityLabel, features, permissions, fileAccessPending, deviceName, controlMode, primary, connectedCount, primaryName, controlRequestPending, adminGranted, recentController, qft2, transportStats, setResponseMode, setBackgroundAllowed, sendMotion, clearMotion, requestControl, listWindows, switchWindow, pair, send, releaseInput, suspend, resume, forget, api, token: () => token };
+  return { status, message, transport:usb?"USB" as const:"LAN" as const, usbExpired: computed(() => usbExpired.value), connectionLabel, connectionBadgeLabel, latency, jitter, quality, qualityLabel, features, permissions, fileAccessPending, deviceName, controlMode, primary, connectedCount, primaryName, controlRequestPending, adminGranted, recentController, qft2, transportStats, setResponseMode, setBackgroundAllowed, sendMotion, clearMotion, requestControl, listWindows, switchWindow, pair, send, releaseInput, suspend, resume, forget, api, apiBytes, token: () => token };
 }

@@ -1,6 +1,8 @@
 # Microphone and file transfers
 
-[Overview](../README.md) · [Troubleshooting](TROUBLESHOOTING.md)
+[Overview](../README.md) · [User guide](INTERFACE.md) · [Troubleshooting](TROUBLESHOOTING.md)
+
+Pair the devices before using audio or files. [Use the phone as a microphone](#use-the-phone-as-a-microphone) · [Save PC files to the phone](#save-pc-files-to-the-phone) · [Send phone files to the PC](#send-phone-files-to-the-pc) · [Interrupted transfers](#interrupted-or-incomplete-transfers)
 
 ## Use the phone as a microphone
 

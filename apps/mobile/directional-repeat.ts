@@ -11,6 +11,7 @@ export class DirectionalRepeat<T extends Direction = Direction> {
     enabled: () => boolean;
     send: (direction: T, repeating: boolean) => Promise<boolean>;
   }) {}
+  get active() { return this.held !== undefined; }
 
   press(direction: T) {
     this.stop();

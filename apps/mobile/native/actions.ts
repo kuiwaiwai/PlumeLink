@@ -22,11 +22,13 @@ function bindActions(actions: NativeActions, items: NativeControl[], suffix: str
   }
   function walk(controls: NativeControl[]) {
     for (const control of controls) {
-      if (callbacks.has(control.id) || ["button", "action-row", "switch", "slider", "edit", "window", "mic", "pad"].includes(control.kind))
-        control.actionId = bind(control.id);
+      const actionKey = control.actionId?.replace(/:(?:sheet|screen):\d+$/, "") || control.id;
+      if (callbacks.has(actionKey) || ["button", "action-row", "switch", "slider", "edit", "window", "mic", "pad"].includes(control.kind))
+        control.actionId = bind(actionKey);
       if (control.kind === "edit" && ["draft", "code"].includes(control.id))
         control.submitAction = scopedId(control.id === "code" ? "pair" : "send");
       if (control.children) walk(control.children);
+      if (control.slider) walk([control.slider]);
     }
   }
   walk(items);

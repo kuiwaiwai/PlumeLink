@@ -948,8 +948,9 @@ try {
     await fire("dpad-esc");
     await expect.poll(() => commands.some(c => c.type === "key" && c.key === "escape")).toBe(true);
     await fire("focus");
-    await page.waitForFunction(() => window.__nativeUi.keepDialPosition);
+    await page.waitForFunction(() => window.__nativeUi.remoteFocus && window.__nativeUi.nav.length === 0);
     await fire("focus");
+    await page.waitForFunction(() => !window.__nativeUi.remoteFocus && window.__nativeUi.nav.length > 0);
     await fire("nav-settings");
     await fire("theme");
     await fire("themedark");
