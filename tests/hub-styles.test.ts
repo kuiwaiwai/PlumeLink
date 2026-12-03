@@ -2,7 +2,17 @@ import{expect,it}from'vitest';
 import{widgetStyles,stylesFor,restyleWidget}from'../shared/hub/styles';
 import{newWidget,defaultHub,normalizeHub,parseHub,viewHub}from'../shared/hub/model';
 import{widgetOptions}from'../shared/hub/options';
+import{hubDesign,type HubAppearance}from'../shared/hub/design';
 import{validGrid,portraitGrid}from'../shared/hub/grid';
+it('inherits board corners in every base style while preserving explicit widget overrides',()=>{
+ for(const style of widgetStyles)for(const preset of Object.keys(hubDesign.presets) as HubAppearance['preset'][]){
+  const widget=newWidget(style.kind,style.title,style.id);
+  expect(widgetOptions(widget,{preset,density:'standard'}).cornerRadius).toBe(hubDesign.presets[preset].radius);
+  expect(widgetOptions(widget,{preset,density:'standard',cornerRadius:9}).cornerRadius).toBe(9);
+  widget.options={...widget.options,cornerRadius:0};
+  expect(widgetOptions(widget,{preset,density:'standard',cornerRadius:9}).cornerRadius).toBe(0);
+ }
+});
 it.each(widgetStyles)('round trips $id with its independent defaults',style=>{const doc=defaultHub();doc.pages[0].widgets=[newWidget(style.kind,style.title,style.id)];const saved=normalizeHub(doc,true)!;expect(saved).not.toBeNull();expect(parseHub(JSON.stringify(saved))).toEqual(saved);expect(validGrid(saved.pages[0].portrait,portraitGrid)).toBe(true);expect(widgetOptions(saved.pages[0].widgets[0])).toMatchObject({...style.options,variant:style.id});});
 it('offers multiple independent structures for every widget family',()=>{for(const kind of ['clock','media','volume','metric','action','text','system','launcher','connection','timer'])expect(stylesFor(kind).length).toBeGreaterThanOrEqual(3);expect(new Set(widgetStyles.map(s=>s.id)).size).toBe(widgetStyles.length);});
 it('changes structures without losing content, actions or custom visual overrides',()=>{const media={...newWidget('media','My player','media-focus'),text:'Keep',options:{variant:'media-focus',mediaButtons:'play' as const,accentColor:'#123456',valueFontSize:54}};const split=restyleWidget(media,'media-split');expect(widgetOptions(split)).toMatchObject({variant:'media-split',mediaButtons:'full',controlLayout:'stack',accentColor:'#123456',valueFontSize:54});expect(split.id).toBe(media.id);expect(split.title).toBe(media.title);expect(split.text).toBe(media.text);expect(media.options.mediaButtons).toBe('play');const action=newWidget('action','Run');action.steps=[{command:{type:'text',text:'Custom'},delay:500}];expect(restyleWidget(action,'action-capsule').steps).toEqual(action.steps);});

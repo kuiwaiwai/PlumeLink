@@ -26,6 +26,10 @@ abstract class NativeHubPanel extends ViewGroup {
     int dp(float n){return UiStyle.dp(getContext(),n);}
     TextView text(float size){TextView v=new TextView(getContext());v.setTextSize(size);v.setIncludeFontPadding(false);v.setEllipsize(TextUtils.TruncateAt.END);v.setMaxLines(1);v.setGravity(Gravity.CENTER_VERTICAL);v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);addView(v);return v;}
     void copy(TextView v,String text,int color,int weight){if(!TextUtils.equals(v.getText(),text))v.setText(text);v.setTextColor(color);v.setTypeface(HubTypography.weight(face,weight));}
+    int headingHeight(TextView text,int minimum){
+        android.graphics.Paint.FontMetrics font=text.getPaint().getFontMetrics();
+        return Math.max(minimum,(int)Math.ceil(font.bottom-font.top));
+    }
     int resolvedInset(int width,int height){float density=getResources().getDisplayMetrics().density;HubTileMetrics metrics=new HubTileMetrics(width/density,height/density,data.optString("fontSize"),variant,getResources().getConfiguration().fontScale);return dp(options.optInt("padding",Math.round(Math.max(4,Math.min(24,metrics.inset+design.insetOffset)))));}
     void heading(TextView text,int x,int y,int width,int height){
         int safe=y<dp(radius*.5f)?Math.max(0,dp(radius*.6f)-x):0;x+=safe;width=Math.max(0,width-safe*2);

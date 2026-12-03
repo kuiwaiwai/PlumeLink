@@ -91,7 +91,7 @@ final class NativeHubMediaCard extends NativeHubPanel implements HubArtworkCache
         return super.dispatchTouchEvent(event);
     }
     @Override void measureContent(int ws,int hs){
-        int width=MeasureSpec.getSize(ws),height=MeasureSpec.getSize(hs);setMeasuredDimension(width,height);float density=getResources().getDisplayMetrics().density;inset=resolvedInset(width,height);int target=HubContentMetrics.keyTarget(getScaleX());int header=Math.max(dp(16),(int)Math.ceil(heading.getTextSize()*1.2f)),offset=(data.optBoolean("showLabel",true)||options.optBoolean("showIcon",true))&&height>=header+dp(ready?Math.max(87,target+21):40)?header+dp(5):0;
+        int width=MeasureSpec.getSize(ws),height=MeasureSpec.getSize(hs);setMeasuredDimension(width,height);float density=getResources().getDisplayMetrics().density;inset=resolvedInset(width,height);int target=HubContentMetrics.keyTarget(getScaleX());int header=headingHeight(heading,Math.max(dp(16),(int)Math.ceil(heading.getTextSize()*1.2f))),offset=(data.optBoolean("showLabel",true)||options.optBoolean("showIcon",true))&&height>=header+dp(ready?Math.max(87,target+21):40)?header+dp(5):0;
         HubMediaCardLayout.Layout layout=HubMediaCardLayout.resolve(width/density,(height-offset)/density,inset/density,variant,options.optInt("mediaCoverShare",46),ready?keys.size():0,ready&&!artwork.isEmpty()&&options.optBoolean("mediaArtwork",true),ready&&options.optBoolean("mediaTimeline",true)&&timeline.duration>0&&timeline.position>=0,target);
         HubMediaCardLayout.Rect c=layout.cover,k=layout.keys,t=layout.time,copy=layout.copy;
         if(offset>0)heading(heading,inset,inset,width-inset*2,header);

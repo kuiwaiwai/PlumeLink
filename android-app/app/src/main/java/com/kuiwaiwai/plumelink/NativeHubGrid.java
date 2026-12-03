@@ -106,15 +106,11 @@ final class NativeHubGrid extends FrameLayout {
         if(!fill||editable||preview)return viewport;
         int occupiedRows=0;
         for(NativeHubTile tile:tiles.values())occupiedRows=Math.max(occupiedRows,tile.row+tile.rows);
-        HubGridMetrics grid=new HubGridMetrics(width,viewport,gridColumns,gridRows,design.gap,dp(AdaptiveLayout.TOUCH_TARGET_DP));
+        HubGridMetrics grid=new HubGridMetrics(width,viewport,gridColumns,gridRows,design.gap);
         return grid.contentHeight(occupiedRows,viewport);
     }
     int fitFlowHeight(int width,int availableHeight){
-        appliedWidth=width;
-        if(gridColumns==8&&flowFitHeight>0){
-            int fit=(int)Math.floor(availableHeight*(double)flowWidth/flowFitHeight);
-            if(fit<width&&fit>=width*.90)appliedWidth=fit;
-        }
+        appliedWidth=HubGridMetrics.flowWidth(width,availableHeight,flowWidth,Math.max(flowFitHeight,flowHeight));
         return (int)Math.ceil(appliedWidth*(double)flowHeight/flowWidth);
     }
     @Override protected void onMeasure(int widthSpec,int heightSpec) {
@@ -136,7 +132,7 @@ final class NativeHubGrid extends FrameLayout {
         }
         int rows=gridRows;if(preview){rows=1;for(NativeHubTile tile:tiles.values())rows=Math.max(rows,tile.row+tile.rows);}
         int available=MeasureSpec.getMode(heightSpec)==MeasureSpec.UNSPECIFIED?Math.max(width*rows/gridColumns,rows):MeasureSpec.getSize(heightSpec);
-        HubGridMetrics metrics=new HubGridMetrics(width,available,gridColumns,rows,design.gap,fill&&!editable&&!preview?dp(AdaptiveLayout.TOUCH_TARGET_DP):0);gap=metrics.gap;stepX=stepY=metrics.step;offsetX=metrics.left;offsetY=fill&&!preview&&MeasureSpec.getMode(heightSpec)==MeasureSpec.EXACTLY?metrics.top:0;
+        HubGridMetrics metrics=new HubGridMetrics(width,available,gridColumns,rows,design.gap);gap=metrics.gap;stepX=stepY=metrics.step;offsetX=metrics.left;offsetY=fill&&!preview&&MeasureSpec.getMode(heightSpec)==MeasureSpec.EXACTLY?metrics.top:0;
         for(NativeHubTile tile:tiles.values()){tile.layoutScale(metrics.cell/(HubGridMetrics.UNIT*getResources().getDisplayMetrics().density));tile.measure(MeasureSpec.makeMeasureSpec(metrics.tileWidth(tile.columns,tile.rows),MeasureSpec.EXACTLY),MeasureSpec.makeMeasureSpec(metrics.tileHeight(tile.columns,tile.rows),MeasureSpec.EXACTLY));}
         setMeasuredDimension(width,resolveSize(metrics.height,heightSpec));
     }

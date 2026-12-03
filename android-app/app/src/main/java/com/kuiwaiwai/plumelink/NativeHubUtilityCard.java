@@ -22,7 +22,7 @@ final class NativeHubUtilityCard extends NativeHubPanel {
         caption.setMaxLines(4);calendar=new MonthGrid(context);addView(calendar);
     }
     @Override void bind(){
-        copy(title,data.optString("label"),muted,500);title.setTextSize(options.optInt("titleFontSize",12));
+        copy(title,data.optString("label"),muted,600);title.setTextSize(options.optInt("titleFontSize",12));
         copy(primary,data.optString("detail"),ink,options.optInt("fontWeight",500));
         copy(unit,data.optString("unit"),muted,400);copy(caption,data.optString("secondary"),muted,400);
         copy(eyebrow,data.optString("hint"),muted,400);
@@ -46,6 +46,7 @@ final class NativeHubUtilityCard extends NativeHubPanel {
         int width=MeasureSpec.getSize(widthSpec),height=MeasureSpec.getSize(heightSpec);setMeasuredDimension(width,height);
         int padding=resolvedInset(width,height),w=Math.max(0,width-padding*2),h=Math.max(0,height-padding*2),gap=dp(8);
         int header=(data.optBoolean("showLabel",true)||options.optBoolean("showIcon",true))?dp(Math.max(16,options.optInt("titleFontSize",12)*1.35f)):0;
+        if(header>0&&data.optBoolean("showLabel",true))header=headingHeight(title,header);
         heading(title,padding,padding,w,header);int y=padding+(header>0?header+gap:0),available=Math.max(0,height-padding-y);
         if(kind.equals("calendar")){
             HubUtilityLayout layout=new HubUtilityLayout(available/getResources().getDisplayMetrics().density,HubContentMetrics.keyTarget(getScaleX()),variant.equals("calendar-agenda"));

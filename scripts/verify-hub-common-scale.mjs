@@ -11,13 +11,15 @@ export async function verifyHubCommonScale(page,output){
  p.portrait=p.widgets.map((w,i)=>({id:w.id,x:coords[i][0],y:coords[i][1],size:coords[i][2]}));
  p.landscape=p.portrait.map(w=>{const [width,height]=w.size.split('x').map(Number);return {id:w.id,x:w.y,y:4-w.x-width,size:height+'x'+width};});
  p.widgets=p.widgets.map((w,i)=>({...w,title:'Scale card '+i,...p.landscape[i]}));
- await hub.getByLabel('方案操作',{exact:true}).click();await button('导入方案').click();await dialog.getByRole('textbox').fill(JSON.stringify(doc));await dialog.getByRole('button',{name:'导入方案',exact:true}).click();await expect(dialog).toHaveCount(0);await button('保存并同步').click();
+ await hub.getByLabel('方案操作',{exact:true}).click();await button('导入方案').click();await dialog.locator('.hub-text-toggle').click();await dialog.getByRole('textbox').fill(JSON.stringify(doc));await dialog.getByRole('button',{name:'导入方案',exact:true}).click();await expect(dialog).toHaveCount(0);await button('保存并同步').click();
  const planId=await hub.getByLabel('方案',{exact:true}).inputValue(),tiles=hub.locator('.hub-preview-widget');
  const plan=()=>page.evaluate(id=>structuredClone(window.__hubLibrary.plans.find(plan=>plan.id===id)),planId);
  const sizes=()=>tiles.evaluateAll(elements=>elements.map(el=>{const b=el.getBoundingClientRect();return {width:b.width,height:b.height,scale:el.querySelector('.hub-widget-design').style.transform};}));
  function same(before,after,except=-1){before.forEach((b,i)=>{if(i===except)return;assert(Math.abs(b.width-after[i].width)<.1&&Math.abs(b.height-after[i].height)<.1,'move changed the dimensions of card '+i);assert.equal(after[i].scale,b.scale,'move changed the content scale of card '+i);});}
  for(const device of ['phone','tall','tablet'])for(const wide of [false,true]){
   await hub.getByLabel('预览尺寸',{exact:true}).selectOption(device);await button(wide?'横屏 8×4':'竖屏 4×8').click();await tiles.nth(3).click();
+  const clipped=await tiles.evaluateAll(els=>{const c=els[0].closest('.hub-canvas').getBoundingClientRect();return els.some(el=>{const r=el.getBoundingClientRect();return r.left<c.left-1||r.right>c.right+1||r.top<c.top-1||r.bottom>c.bottom+1;});});assert(!clipped,'cards exceed the preview viewport');
+  assert(await hub.locator('.hub-canvas').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1),'board has an unexpected scroll range');
   const baseline=await sizes(),from=await tiles.nth(3).boundingBox(),to=await tiles.nth(2).boundingBox();
   await page.mouse.move(from.x+from.width/2,from.y+from.height/2);await page.mouse.down();await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:8});
   await expect(hub.locator('.hub-drop-target')).toBeVisible();await expect(hub.locator('.hub-drop-target')).not.toHaveClass(/blocked/);await page.mouse.up();same(baseline,await sizes());
@@ -37,7 +39,7 @@ export async function verifyHubCommonScale(page,output){
  mp.widgets=specifications.map(([kind,variant,x,y,size],i)=>({...template,id:(i+1).toString(16).padStart(16,'0'),kind,title:'Aligned '+kind,size,x,y,showLabel:true,presentation:kind==='metric'&&i===2?'history':'value',steps:kind==='action'?[{command:{type:'desktop'},delay:0}]:[],options:{variant,followBoardColors:true}}));
  mp.landscape=mp.widgets.map(w=>({id:w.id,size:w.size,x:w.x,y:w.y}));mp.portrait=mp.widgets.map(w=>{const [wcols,wrows]=w.size.split('x').map(Number);return {id:w.id,size:wrows+'x'+wcols,x:4-w.y-wrows,y:w.x};});mp.compact=true;
  mixed.appearances={portrait:{preset:'paper',density:'standard',gap:8},landscape:{preset:'paper',density:'standard',gap:8}};delete mixed.appearance;
- await hub.getByLabel('方案操作',{exact:true}).click();await button('导入方案').click();await dialog.getByRole('textbox').fill(JSON.stringify(mixed));await dialog.getByRole('button',{name:'导入方案',exact:true}).click();await expect(dialog).toHaveCount(0);await button('保存并同步').click();
+ await hub.getByLabel('方案操作',{exact:true}).click();await button('导入方案').click();await dialog.locator('.hub-text-toggle').click();await dialog.getByRole('textbox').fill(JSON.stringify(mixed));await dialog.getByRole('button',{name:'导入方案',exact:true}).click();await expect(dialog).toHaveCount(0);await button('保存并同步').click();
  const alignedId=await hub.getByLabel('方案',{exact:true}).inputValue(),saved=await page.evaluate(id=>structuredClone(window.__hubLibrary.plans.find(plan=>plan.id===id)),alignedId);await writeFile(join(output,'large-aligned-plan.json'),JSON.stringify(saved));
  for(const device of ['phone','tall','tablet'])for(const wide of [false,true]){
   await hub.getByLabel('预览尺寸',{exact:true}).selectOption(device);await button(wide?'横屏 8×4':'竖屏 4×8').click();

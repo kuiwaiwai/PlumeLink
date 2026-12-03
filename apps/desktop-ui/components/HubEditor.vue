@@ -71,8 +71,8 @@ const compactLayout=computed(()=>e.page?.compact&&e.page.widgets.length?flowLayo
 const flow=computed(()=>editingCells.value?undefined:compactLayout.value);
 function fitFlow(layout:ReturnType<typeof flowLayout>){
   const widthScale=(previewDimensions.value[0]-26)/layout.width;
-  const heightScale=(previewDimensions.value[1]-18)/layout.fitHeight;
-  return e.wide&&heightScale>=widthScale*.90?Math.min(widthScale,heightScale):widthScale;
+  const heightScale=(previewDimensions.value[1]-18)/Math.max(layout.fitHeight,layout.height);
+  return Math.min(widthScale,heightScale);
 }
 const flowScale=computed(()=>flow.value?fitFlow(flow.value):1);
 function flowOrigin(layout:ReturnType<typeof flowLayout>,scale=fitFlow(layout)){

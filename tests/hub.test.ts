@@ -73,6 +73,18 @@ it("a visible offline clock updates locally and stops ticking when hidden",async
   const initial=runtime.clock.value;await vi.advanceTimersByTimeAsync(1100);expect(runtime.clock.value).toBeGreaterThan(initial);expect(remote.api).not.toHaveBeenCalled();
   visible.value=false;await nextTick();const hidden=runtime.clock.value;await vi.advanceTimersByTimeAsync(10000);expect(runtime.clock.value).toBe(hidden);scope.stop();
 });
+it('ticks analog seconds and restarts the clock schedule when its style changes',async()=>{
+ vi.useFakeTimers();vi.setSystemTime(new Date('2026-12-04T10:00:10Z'));
+ const scope=effectScope(),active=ref(false),visible=ref(true),page=ref(defaultHub().pages[0]);
+ page.value.widgets=[newWidget('clock','Clock','clock-digital')];
+ const remote={api:vi.fn(),send:vi.fn()},runtime=scope.run(()=>useHubRuntime(remote,active,page,()=>false,visible))!;
+ const initial=runtime.clock.value;
+ page.value.widgets[0].options={variant:'clock-dial'};await nextTick();
+ await vi.advanceTimersByTimeAsync(1100);expect(runtime.clock.value).toBeGreaterThan(initial);
+ visible.value=false;await nextTick();const hidden=runtime.clock.value;
+ await vi.advanceTimersByTimeAsync(2000);expect(runtime.clock.value).toBe(hidden);
+ expect(remote.api).not.toHaveBeenCalled();scope.stop();
+});
 it("latency trends sample stable values without extra PC requests",async()=>{
   vi.useFakeTimers();const scope=effectScope(),active=ref(true),page=ref(defaultHub().pages[0]);page.value.widgets=[{...newWidget("metric","Latency"),metric:"latency",presentation:"history"}];
   const remote={api:vi.fn(),send:vi.fn(async(_command:Command)=>{})};const runtime=scope.run(()=>useHubRuntime(remote,active,page,()=>true,active,active,()=>7))!;

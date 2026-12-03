@@ -817,9 +817,7 @@
       "title": "横向按钮",
       "description": "图标在前，文字在后",
       "size": "2x1",
-      "options": {
-        "cornerRadius": 32
-      },
+      "options": {},
       "layout": "action.capsule"
     },
     {

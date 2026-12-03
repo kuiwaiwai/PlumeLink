@@ -3,6 +3,27 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class HubGridMetricsTest {
+    @Test public void fixedBoardsFitBothOrientationsWithoutScrolling(){
+        for(int columns:new int[]{4,8})for(int width:new int[]{320,600,1280,2158,2960})for(int height:new int[]{120,180,240,320,600})for(int gap:new int[]{0,4,8,12,24}){
+            int rows=32/columns;
+            HubGridMetrics grid=new HubGridMetrics(width,height,columns,rows,gap);
+            assertTrue(grid.width<=width);
+            assertTrue(grid.height<=height);
+            assertEquals(height,grid.contentHeight(rows,height));
+            assertTrue(Math.abs(grid.top-(height-grid.height-grid.top))<=1);
+        }
+    }
+    @Test public void flowFitsBothOrientationsWithoutATenPercentCutoff(){
+        for(int[] logical:new int[][]{{856,424},{424,856}})for(int width:new int[]{320,720,1080,2158,2248,2400,2960})for(int height:new int[]{180,360,600,960,1036,1080,2248}){
+            int fit=HubGridMetrics.flowWidth(width,height,logical[0],logical[1]);
+            assertTrue(fit<=width);
+            assertTrue(Math.ceil(fit*(double)logical[1]/logical[0])<=height);
+            assertTrue(Math.abs((width-fit)/2-(width-fit-(width-fit)/2))<=1);
+        }
+        assertTrue(HubGridMetrics.flowWidth(2158,600,856,424)<2158*.9);
+        assertTrue(HubGridMetrics.flowWidth(1080,600,424,856)<1080*.9);
+        assertEquals(2158,HubGridMetrics.flowWidth(2158,0,856,424));
+    }
     @Test public void sharedScaleCoversEveryEdgeWithoutChangingContentProportions(){
         for(float scale:new float[]{.37f,.636f,.72f,.88f,1f,1.17f,1.6f,2.75f})for(int physical=1;physical<=4096;physical+=7){
             int extent=HubGridMetrics.contentExtent(physical,scale);

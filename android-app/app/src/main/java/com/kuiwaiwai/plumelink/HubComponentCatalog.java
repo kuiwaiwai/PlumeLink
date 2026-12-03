@@ -8,7 +8,7 @@ import java.util.Map;
 
 // Generated from shared/hub/catalog.json.
 final class HubComponentCatalog {
-    static final String REVISION = "3cce09ffa0c8638858f404502a80a9e14c08fe40bb8058719b989d21e8f47b1b";
+    static final String REVISION = "6401ba9aaa6f7c40522692faea1943a5075f9d361541c4e8d0e874080f921902";
     static boolean legacy(String id){return java.util.Arrays.asList("metric-value","metric-edge","metric-ring","clock-editorial","clock-stack","clock-dial","media-transport","media-split","media-focus","volume-rocker","volume-strip","volume-column","action-tile","action-capsule","action-icon","text-note","text-heading","text-label").contains(id);}
     static boolean icon(String id){return java.util.Arrays.asList("star","bolt","bell","grid","monitor","pointer","volume","search","switch","left","up","down","right","layers","keyboard","command","mic","gamepad","settings","activity","heart","idea","play","previous","nexttrack","stop","clock","text","scissors","lock","browser","terminal","folder","music","copy","paste","disc").contains(id);}
     static final class Definition {

@@ -28,7 +28,7 @@ Desktop companions support **Codex Pets V1 & V2** sprite-sheet formats, with con
 
 The dashboard contains only widgets. Swipe horizontally to switch pages. Double-tap the selected HuB navigation item to hide app navigation and enter full screen; Back restores navigation before leaving HuB. Status-bar visibility is controlled separately under **Settings → Display → Hide status bar** and is remembered across restarts.
 
-With a keyboard, Ctrl+Page Up and Ctrl+Page Down switch HuB pages. Page Up and Page Down also work on boards that fit vertically. On taller boards, the unmodified keys remain available for scrolling. Screen readers can access the page name, position and available paging actions.
+With a keyboard, Page Up and Page Down switch HuB pages; Ctrl+Page Up and Ctrl+Page Down are also supported. Screen readers can access the page name, position and available paging actions.
 
 ## Widgets
 
@@ -129,9 +129,9 @@ Use the Portrait and Landscape preview controls without rotating the phone. Each
 
 ### Compact layout and paging
 
-New pages use **Compact layout**, which removes empty row bands without stretching individual widgets. All widgets keep their shared cell scale. Landscape fitting uses the full grid, so moving widgets does not resize the board.
+New pages use **Compact layout**, which removes empty row bands without stretching individual widgets. Both portrait and landscape boards fit within the available width and height without scrolling the whole dashboard. All widgets keep their shared cell scale, including text, icons and controls. The scale is based on the full grid, so moving widgets does not resize the board. Entering full screen recalculates the layout for the additional space.
 
-On Windows, **Edit grid positions** shows the placement grid and **Preview layout** returns to the compact result. Enable **Page settings → Compact layout** on a page when you want to remove its unused row bands, review the preview, then save and sync. Scroll vertically for additional rows and swipe horizontally to switch pages on Android.
+On Windows, **Edit grid positions** shows the placement grid and **Preview layout** returns to the compact result. Enable **Page settings → Compact layout** on a page when you want to remove its unused row bands, review the preview, then save and sync. Swipe horizontally to switch pages on Android. Long notes and control lists can scroll inside their own widgets without moving the dashboard.
 
 ## Appearance and deep customization
 
@@ -147,7 +147,7 @@ Open **Layout design → Appearance preset** to choose **Clean white**, **Dark g
 
 Start with an appearance preset for a consistent board. Set your board colors and use **Unify colors in this orientation** when you want every widget to share them. Add individual overrides for exceptions, such as a prominent volume control or a background-free clock. A base style changes the widget's structure; the appearance preset coordinates the board's visual treatment.
 
-**Customize appearance** provides independent background, accent, primary and secondary text colors; card padding and corner radius; value and title sizes; typeface and font weight. Monitor charts have height, line-width and fill controls. Media and volume controls have arrangement and button-shape controls; action icons have a size control. Blank size fields use responsive defaults. The dashboard appearance is independent of the app and system theme; reset an individual color to inherit the board's colors again.
+**Customize appearance** provides independent background, accent, primary and secondary text colors; card padding and corner radius; value and title sizes; typeface and font weight. Card corners inherit the board setting unless explicitly overridden for a widget. Monitor charts have height, line-width and fill controls. Media and volume controls have arrangement and button-shape controls; action icons have a size control. Blank size fields use responsive defaults. The dashboard appearance is independent of the app and system theme; reset an individual color to inherit the board's colors again.
 
 Each widget has a **Show border** switch under **Appearance and details → Card details**. It works independently of the card background, including transparent cards, and uses the widget's accent color. Explicit border settings remain in place when changing the board style. Reset the border setting to restore the style's default. The editor's selection outline is separate from the widget border.
 

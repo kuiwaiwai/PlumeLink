@@ -24,9 +24,9 @@ export function useHubRuntime(remote: Remote, active: Readonly<Ref<boolean>>, pa
   function tickClock() {
     clearTimeout(localClock);
     if(!visible.value || !page.value.widgets.some(w=>["clock","calendar","countdown"].includes(w.kind)))return;
-    clock.value=Date.now();const interval=page.value.widgets.some(w=>w.kind==="clock"&&w.clockFormat==="seconds")?1000:60000;localClock=setTimeout(tickClock,interval-Date.now()%interval);
+    clock.value=Date.now();const interval=page.value.widgets.some(w=>w.kind==="clock"&&(w.clockFormat==="seconds"||w.clockFormat!=="date"&&widgetOptions(w).variant==="clock-dial"))?1000:60000;localClock=setTimeout(tickClock,interval-Date.now()%interval);
   }
-  watch([visible,()=>page.value.widgets.filter(w=>["clock","calendar","countdown"].includes(w.kind)).map(w=>w.id+w.clockFormat).join(",")],tickClock,{immediate:true});
+  watch([visible,()=>page.value.widgets.filter(w=>["clock","calendar","countdown"].includes(w.kind)).map(w=>JSON.stringify([w.id,w.clockFormat,w.options?.variant])).join(",")],tickClock,{immediate:true});
   const needsPcMetrics=computed(()=>page.value.widgets.some(widget=>
     widget.kind==="metric"&&widget.metric!=="latency"||
     widget.kind==="system"&&widgetOptions(widget).metricFields.some(metric=>metric!=="latency")));

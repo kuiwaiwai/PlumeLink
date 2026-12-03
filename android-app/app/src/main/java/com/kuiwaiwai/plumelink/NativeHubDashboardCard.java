@@ -225,7 +225,7 @@ final class NativeHubDashboardCard extends NativeHubPanel {
         int width=MeasureSpec.getSize(ws),height=MeasureSpec.getSize(hs);setMeasuredDimension(width,height);inset=resolvedInset(width,height);int pad=Math.min(inset,Math.min(width,height)/6),x=pad,y=pad,w=width-pad*2,h=height-pad*2,g=dp(8);
         float density=getResources().getDisplayMetrics().density,fontScale=getResources().getDisplayMetrics().scaledDensity/density;
         compactControls=false;boolean label=options.optBoolean("showIcon",true)||data.optBoolean("showLabel",true)||kind.equals("clock")&&!options.optString("clockCaption").isEmpty();
-        int headerHeight=Math.max(dp(16),(int)Math.ceil(heading.getTextSize()*1.2f));
+        int headerHeight=headingHeight(heading,Math.max(dp(16),(int)Math.ceil(heading.getTextSize()*1.2f)));
         boolean keyGroup=!keys.isEmpty();
         int target=HubContentMetrics.keyTarget(getScaleX());
         if(kind.equals("timer")){
