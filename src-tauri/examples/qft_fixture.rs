@@ -26,6 +26,11 @@ impl Native for Device {
         self.execute(command)
     }
     fn execute(&mut self, command: &Command) -> Result<(), String> {
+        if std::env::args().any(|arg| arg == "--slow-text") {
+            if let Command::Text { text } = command {
+                std::thread::sleep(std::time::Duration::from_millis(text.encode_utf16().count() as u64 * 3));
+            }
+        }
         if let (Some(queue), Command::Launch { id, request }) = (&self.launches, command) {
             queue.request(0, None, id, request.as_deref())?;
         }

@@ -80,6 +80,12 @@ Automatic switching can be enabled in the connection panel. It only switches bet
 
 The phone starts a fresh remote session and retains pairing. Earlier touches, keys and queued actions are discarded. Wait for the connection before controlling the PC again. For USB, detect and reconnect the phone in the PC’s USB panel if needed.
 
+## Text input
+
+Keep both the Windows and Android apps up to date. Longer text is sent in ordered parts, and the input box clears only after the whole message is confirmed. Leaving the keyboard page stops the remaining text; a part already being entered may finish.
+
+If the result is unconfirmed or only part of the text was sent, check the PC's input field before sending again. PlumeLink does not automatically resend text after a connection failure. Send only the missing portion to avoid duplicates.
+
 ## HuB layouts and widgets
 
 | Problem | Check |

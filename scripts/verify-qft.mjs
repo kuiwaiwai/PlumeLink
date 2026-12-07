@@ -28,14 +28,15 @@ const windowLive = process.argv.includes("--window-live");
 const microphoneStatus = process.argv.includes("--microphone-status");
 const shortcutPlans = process.argv.includes("--shortcut-plans");
 const connectionRecovery = process.argv.includes("--connection-recovery");
-const nativeUi = process.argv.includes("--native-ui") || launchErrors || windowLive || microphoneStatus || shortcutPlans || connectionRecovery;
+const longText = process.argv.includes("--long-text");
+const nativeUi = process.argv.includes("--native-ui") || launchErrors || windowLive || microphoneStatus || shortcutPlans || connectionRecovery || longText;
 if (launchErrors) await writeFile(resolve(output, "invalid-app.exe"), "MZ");
 let leaseMs = 0;
 const fixture = spawn(
   resolve(
     `src-tauri/target/debug/examples/qft_fixture${process.platform === "win32" ? ".exe" : ""}`,
   ),
-  [...(launchErrors ? ["--launch=" + resolve(output, "invalid-app.exe")] : mixed ? ["--mixed"] : []), ...(usb ? ["--usb"] : []), ...(connectionRecovery ? ["--secondary-loopback"] : [])],
+  [...(launchErrors ? ["--launch=" + resolve(output, "invalid-app.exe")] : mixed ? ["--mixed"] : []), ...(usb ? ["--usb"] : []), ...(connectionRecovery ? ["--secondary-loopback"] : []), ...(longText ? ["--slow-text"] : [])],
   { stdio: ["pipe", "pipe", "inherit"], windowsHide: true },
 );
 const lines = createInterface({ input: fixture.stdout });
@@ -321,6 +322,49 @@ try {
   if (connectionRecovery) {
     const { verifyConnectionRecovery } = await import('./verify-connection-recovery.mjs');
     await verifyConnectionRecovery({ page, context, fire, control, commands, errors, output });
+  } else if (longText) {
+    const socketsBefore = frames.sockets;
+    await fire("keyboard");
+    await page.waitForFunction(() => window.__nativeUi.destination === "keyboard");
+    await page.waitForTimeout(11000);
+    const cases = ["长文本abc🌍\r\n".repeat(100), "第二段\t文字\n".repeat(125)].map(text => text.slice(0, 1000));
+    for (const [index, text] of cases.entries()) {
+      const before = commands.filter(command => command.type === "text").length;
+      await fire("draft", { text, revision: index + 1 });
+      await fire("send");
+      await control("send", { label: "发送中…", enabled: false });
+      await control("draft", { value: "" });
+      await control("send", { label: "发送文字", enabled: false });
+      const parts = commands.filter(command => command.type === "text").slice(before);
+      assert.equal(parts.map(command => command.text).join(""), text);
+      assert.ok(parts.length > 4 && parts.every(command => command.text.length <= 128));
+      assert.equal(frames.sockets, socketsBefore);
+      assert.equal(await page.evaluate(() => window.__nativeUi.sessionStatus), "connected");
+    }
+    assert.ok(frames.sent[5] >= 1, "text input must survive lease renewal");
+    const textBeforeCancel = commands.filter(command => command.type === "text").length;
+    const cancelledText = "取消后不应继续输入。".repeat(100).slice(0, 1000);
+    await fire("draft", { text: cancelledText, revision: 3 });
+    await fire("send");
+    await expect.poll(() => commands.filter(command => command.type === "text").length).toBeGreaterThan(textBeforeCancel);
+    const completedAtCancel = commands.filter(command => command.type === "text").length - textBeforeCancel;
+    await fire("back-remote");
+    await page.waitForFunction(() => window.__nativeUi.destination === "remote");
+    await page.waitForTimeout(1000);
+    const partial = commands.filter(command => command.type === "text").slice(textBeforeCancel);
+    assert.ok(partial.length >= completedAtCancel && partial.length <= completedAtCancel + 1);
+    assert.ok(partial.map(command => command.text).join("").length < cancelledText.length);
+    assert.ok(cancelledText.startsWith(partial.map(command => command.text).join("")));
+    assert.equal(frames.sockets, socketsBefore, "leaving the keyboard must not reconnect");
+    const before = commands.filter(command => command.type === "key").length;
+    await fire("enter");
+    await expect.poll(() => commands.filter(command => command.type === "key").length).toBe(before + 1);
+    assert.deepEqual(errors, []);
+    await writeFile(resolve(output, "long-text-results.json"), JSON.stringify({ passed: true,
+      lengths: cases.map(text => text.length), frames, nativeEffectsSimulated: true,
+      inputDelayPerUtf16UnitMs: 3, exactTextPreserved: true,
+      renewalDuringText: true, leavingKeyboardStopsUnsentText: true }, null, 2));
+    console.log("Long text passed using production UI bridge, WASM, WebSocket and receiver with slow native input.");
   } else if (shortcutPlans) {
     const checks = [];
     let revision = 100;

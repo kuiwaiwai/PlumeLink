@@ -577,6 +577,55 @@ async fn committed(ws: &mut Socket) {
 }
 
 #[tokio::test]
+async fn text_chunks_keep_the_socket_open_and_share_a_character_budget() {
+    use qfast_transmission::*;
+    let (mut server, controller, calls) = fixture().await;
+    let token = pair(&server).await;
+    let mut ws = socket(&server).await;
+    auth(&mut ws, &token).await;
+    send(&mut ws, json!({"kind":"qftOpen"})).await;
+    let grant = qft_receive(&mut ws).await;
+    let text = "长文字🌍\n".repeat(125);
+    let chars: Vec<_> = text.chars().collect();
+    let chunks: Vec<String> = chars.chunks(64).map(|part| part.iter().collect()).collect();
+    assert!(chunks.len() > 4);
+    for (index, chunk) in chunks.iter().enumerate() {
+        let id = index as u32 + 1;
+        send(&mut ws, json!({"kind":"qftStage","id":id,"command":{"type":"text","text":chunk}})).await;
+        let action = Frame {
+            body: Body::Action { id, version: 0, total: Vector::ZERO,
+                action: Action { code: 1, argument: id as i32 } },
+            serial: id * 2 - 1, ..grant
+        };
+        qft_send(&mut ws, action).await;
+        committed(&mut ws).await;
+        qft_send(&mut ws, Frame { serial: id * 2, ..action }).await;
+        committed(&mut ws).await;
+    }
+    send(&mut ws, json!({"kind":"ping"})).await;
+    let pong: Value = serde_json::from_str(&receive(&mut ws).await.into_text().unwrap()).unwrap();
+    assert_eq!(pong["kind"], "pong");
+    let actual: String = calls.lock().unwrap().iter().filter_map(|command| {
+        if let Command::Text { text } = command { Some(text.as_str()) } else { None }
+    }).collect();
+    assert_eq!(actual, text);
+    let mut id = chunks.len() as u32;
+    for _ in 0..3 {
+        id += 1;
+        send(&mut ws, json!({"kind":"qftStage","id":id,"command":{"type":"text","text":"a".repeat(1000)}})).await;
+        qft_send(&mut ws, Frame {
+            body: Body::Action { id, version: 0, total: Vector::ZERO,
+                action: Action { code: 1, argument: id as i32 } }, serial: id * 2, ..grant
+        }).await;
+        committed(&mut ws).await;
+    }
+    send(&mut ws, json!({"kind":"qftStage","id":id+1,"command":{"type":"text","text":"x".repeat(251)}})).await;
+    closed(receive(&mut ws).await, 4002);
+    server.stop().await;
+    controller.shutdown();
+}
+
+#[tokio::test]
 async fn launch_receipts_follow_qft_admission_and_are_private_to_the_authorized_device() {
     struct Queued { queue: Arc<plumelink::launcher::jobs::LaunchQueue> }
     impl Native for Queued {

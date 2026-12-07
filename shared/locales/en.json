@@ -2138,5 +2138,7 @@
   "方案已加入草稿，请保存，或保存并同步至手机。": "Layouts added to the draft. Save them locally or save and sync to phones.",
   "方案 ID": "Layout ID",
   "方案 ID：{0}": "Layout ID: {0}",
-  "方案 ID 无法生成，请重试。": "Unable to generate a layout ID. Try again."
+  "方案 ID 无法生成，请重试。": "Unable to generate a layout ID. Try again.",
+  "部分文字已发送，请勿直接重发全文": "Some text has been sent. Do not resend the entire text.",
+  "正在发送文字，请稍候": "Sending text. Please wait."
 }

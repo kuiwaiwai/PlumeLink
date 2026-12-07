@@ -48,7 +48,7 @@ pub fn capability(session: u64) -> serde_json::Value {
     let config = config();
     serde_json::json!({"version":2,"frameBytes":64,"session":session.to_string(),
         "leaseMs":config.lease_ms,"motionTtlMs":config.motion_ttl_ms,"actionTtlMs":config.action_ttl_ms,
-        "maxCatchup":config.max_catchup,"adapter":"logical-pointer-v1"})
+        "maxCatchup":config.max_catchup,"adapter":"logical-pointer-v1","textChunkUnits":128})
 }
 pub struct Session {
     pub device: Option<String>,

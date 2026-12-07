@@ -17,6 +17,7 @@ const capability: QftCapability = {
   actionTtlMs: 200,
   maxCatchup: 16384,
   adapter: "logical-pointer-v1",
+  textChunkUnits: 128,
 };
 const module = new WebAssembly.Module(
   readFileSync("apps/mobile/generated/qft.wasm"),
@@ -496,6 +497,196 @@ it("keeps the connection usable when repeated text reaches the desktop submissio
   vi.advanceTimersByTime(16);
   s.transport.receive(ack(s.packets().at(-1)!, 1));
   await expect(next).resolves.toBeUndefined();
+  expect(s.socket.close).not.toHaveBeenCalled();
+  s.transport.dispose();
+});
+
+function textStages(s: ReturnType<typeof setup>) {
+  return s.sent.filter((p): p is string => typeof p === "string")
+    .map(p => JSON.parse(p)).filter(p => p.kind === "qftStage");
+}
+
+it("reproduces the expired connection after a slow unchunked text acknowledgement", async () => {
+  const s = setup({ leaseMs: 15000, actionTtlMs: 800, textChunkUnits: undefined });
+  const result = s.transport.send({ type: "text", text: "a".repeat(1000) });
+  const original = s.packets()[0];
+  vi.advanceTimersByTime(3000);
+  expect(s.kernel.qft_closed()).toBe(1);
+  s.transport.receive(ack(original, 1));
+  await result;
+  vi.advanceTimersByTime(40);
+  expect(s.socket.close).toHaveBeenCalledOnce();
+});
+
+it("confirms a full-length text in bounded ordered steps without expiring the connection", async () => {
+  const s = setup({ leaseMs: 15000, actionTtlMs: 800 });
+  const text = ("中文abc🌍\r\n").repeat(125).slice(0, 1000);
+  const settled = vi.fn();
+  const result = s.transport.send({ type: "text", text }).then(settled);
+  for (let i = 0; i < 8; i++) {
+    vi.advanceTimersByTime(16);
+    const packet = s.packets().filter(p => new DataView(p).getUint8(4) === 3).at(-1)!;
+    vi.advanceTimersByTime(600);
+    expect(settled).not.toHaveBeenCalled();
+    s.transport.receive(ack(packet, 1));
+  }
+  await result;
+  const parts = textStages(s).map(p => p.command.text as string);
+  expect(parts).toHaveLength(8);
+  expect(parts.join("")).toBe(text);
+  expect(parts.every(p => p.length <= 128 && !/[\ud800-\udbff]$/.test(p) && !p.endsWith("\r"))).toBe(true);
+  expect(s.kernel.qft_closed()).toBe(0);
+  expect(s.socket.close).not.toHaveBeenCalled();
+  s.transport.dispose();
+});
+
+it("stops a partial text on disconnection without retrying confirmed characters", async () => {
+  const s = setup();
+  const result = s.transport.send({ type: "text", text: "字".repeat(1000) }).catch(e => e.message);
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  expect(textStages(s)).toHaveLength(2);
+  s.socket.readyState = 3;
+  vi.advanceTimersByTime(100);
+  expect(await result).toContain("部分文字已发送");
+  vi.advanceTimersByTime(10000);
+  expect(textStages(s)).toHaveLength(2);
+});
+
+it("does not interleave a click with the remaining text", async () => {
+  const s = setup();
+  const text = s.transport.send({ type: "text", text: "a".repeat(256) });
+  await expect(s.transport.send({ type: "click", button: "left", count: 1 })).rejects.toThrow("正在发送文字");
+  s.transport.motion({ dx: 20, dy: 0, scroll: 0 });
+  for (let i = 0; i < 2; i++) {
+    vi.advanceTimersByTime(16);
+    s.transport.receive(ack(s.packets().at(-1)!, 1));
+  }
+  await text;
+  const click = s.transport.send({ type: "click", button: "left", count: 1 });
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  await click;
+  expect(textStages(s).map(p => p.command.type)).toEqual(["text", "text", "click"]);
+  s.transport.dispose();
+});
+
+it("preserves the old desktop submission protocol without chunk negotiation", async () => {
+  const s = setup({ textChunkUnits: undefined });
+  const text = "字".repeat(1000);
+  const result = s.transport.send({ type: "text", text });
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  await result;
+  expect(textStages(s).map(p => p.command.text)).toEqual([text]);
+  s.transport.dispose();
+});
+
+it("counts chunked sends as four submissions rather than thirty-two submissions", async () => {
+  const s = setup({ leaseMs: 15000, actionTtlMs: 800 });
+  for (let send = 0; send < 4; send++) {
+    const result = s.transport.send({ type: "text", text: "a".repeat(1000) });
+    for (let part = 0; part < 8; part++) {
+      vi.advanceTimersByTime(16);
+      s.transport.receive(ack(s.packets().at(-1)!, 1));
+    }
+    await result;
+  }
+  expect(textStages(s)).toHaveLength(32);
+  await expect(s.transport.send({ type: "text", text: "fifth" })).rejects.toThrow("过于频繁");
+  expect(s.socket.close).not.toHaveBeenCalled();
+  s.transport.dispose();
+});
+
+it("validates the full text before sending its first chunk", async () => {
+  const s = setup();
+  for (const text of ["a".repeat(1001), "a".repeat(200) + "\0"]) {
+    await expect(s.transport.send({ type: "text", text })).rejects.toThrow("输入超出允许范围");
+  }
+  expect(textStages(s)).toHaveLength(0);
+  s.transport.dispose();
+});
+
+it("stops the remaining text if release is requested during transmission", async () => {
+  const s = setup();
+  const result = s.transport.send({ type: "text", text: "a".repeat(1000) }).catch(e => e.message);
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  const release = s.transport.send({ type: "release" });
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  expect(await result).toContain("部分文字已发送");
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  await release;
+  expect(textStages(s).map(p => p.command.type)).toEqual(["text", "text", "release"]);
+  expect(s.kernel.qft_closed()).toBe(0);
+  expect(s.socket.close).not.toHaveBeenCalled();
+  s.transport.dispose();
+});
+
+it("clearing pending input stops text continuations without closing the connection", async () => {
+  const s = setup();
+  const result = s.transport.send({ type: "text", text: "a".repeat(1000) }).catch(e => e.message);
+  s.transport.clearUnsent();
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  expect(await result).toContain("部分文字已发送");
+  expect(textStages(s)).toHaveLength(1);
+  const key = s.transport.send({ type: "key", key: "enter" });
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  await key;
+  expect(s.socket.close).not.toHaveBeenCalled();
+  s.transport.dispose();
+});
+
+it("renews between text chunks without dropping or replaying their contents", async () => {
+  const s = setup({ leaseMs: 5000, actionTtlMs: 800 });
+  const text = "字".repeat(1000);
+  const result = s.transport.send({ type: "text", text });
+  let lease = 1;
+  for (let part = 0; part < 8; part++) {
+    vi.advanceTimersByTime(16);
+    let packet = s.packets().at(-1)!;
+    if (new DataView(packet).getUint8(4) === 5) {
+      vi.advanceTimersByTime(10);
+      s.transport.receive(frame(1, ++lease, new DataView(packet).getUint32(48, true)));
+      vi.advanceTimersByTime(16);
+      packet = s.packets().at(-1)!;
+    }
+    expect(new DataView(packet).getUint8(4)).toBe(3);
+    vi.advanceTimersByTime(600);
+    s.transport.receive(ack(packet, 1));
+  }
+  await result;
+  expect(lease).toBeGreaterThan(1);
+  expect(textStages(s).map(p => p.command.text).join("")).toBe(text);
+  expect(s.kernel.qft_closed()).toBe(0);
+  expect(s.socket.close).not.toHaveBeenCalled();
+  s.transport.dispose();
+});
+
+it("does not resume cancelled text when a delayed renewal grant arrives", async () => {
+  const s = setup({ leaseMs: 5000, actionTtlMs: 800 });
+  const result = s.transport.send({ type: "text", text: "字".repeat(1000) }).catch(e => e.message);
+  for (let part = 0; part < 4; part++) {
+    vi.advanceTimersByTime(16);
+    const packet = s.packets().at(-1)!;
+    vi.advanceTimersByTime(600);
+    s.transport.receive(ack(packet, 1));
+  }
+  vi.advanceTimersByTime(16);
+  const renewal = s.packets().at(-1)!;
+  expect(new DataView(renewal).getUint8(4)).toBe(5);
+  s.transport.clearUnsent();
+  expect(await result).toContain("部分文字已发送");
+  s.transport.receive(frame(1, 2, new DataView(renewal).getUint32(48, true)));
+  const key = s.transport.send({ type: "key", key: "enter" });
+  vi.advanceTimersByTime(16);
+  s.transport.receive(ack(s.packets().at(-1)!, 1));
+  await key;
+  expect(textStages(s).filter(p => p.command.type === "text")).toHaveLength(4);
   expect(s.socket.close).not.toHaveBeenCalled();
   s.transport.dispose();
 });

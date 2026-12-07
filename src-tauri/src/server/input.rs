@@ -125,7 +125,8 @@ async fn connection(mut socket: WebSocket, ctx: Arc<Context>) {
     let mut last_alive = Instant::now();
     let mut rate = Limiter::new(100, 1);
     let mut motion_rate = Limiter::new(300, 1);
-    let mut texts = Limiter::new(4, 10);
+    let mut texts = Limiter::new(64, 10);
+    let mut text_units = Limiter::new(4000, 10);
     let may_act = device.permissions.input || device.permissions.text || device.permissions.power;
     let mut qft_opened = false;
     let mut standby = false;
@@ -214,7 +215,8 @@ async fn connection(mut socket: WebSocket, ctx: Arc<Context>) {
                         let primary_ok = ctx.store.lock().unwrap().primary_allows(&device.id);
                         if !qft_opened || !allowed || stage_inflight.load(Ordering::Relaxed)>=6 || pending.len()>=32
                             || !primary_ok
-                            || (matches!(command,crate::protocol::Command::Text {..})&&!texts.allow("text")) {
+                            || (matches!(&command,crate::protocol::Command::Text {text}
+                                if !texts.allow("text") || !text_units.allow_amount("text", text.encode_utf16().count() as u32))) {
                             close_code=Some(4002);break;
                         }
                         pending.push(qft_stage_reply(ctx.controller.qft_stage(id,stage,command), stage_inflight.clone()));

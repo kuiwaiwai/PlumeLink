@@ -253,7 +253,13 @@ impl Limiter {
     pub fn allow(&mut self, key: &str) -> bool {
         self.allow_at(key, Instant::now())
     }
+    pub fn allow_amount(&mut self, key: &str, amount: u32) -> bool {
+        self.allow_amount_at(key, amount, Instant::now())
+    }
     fn allow_at(&mut self, key: &str, now: Instant) -> bool {
+        self.allow_amount_at(key, 1, now)
+    }
+    fn allow_amount_at(&mut self, key: &str, amount: u32, now: Instant) -> bool {
         self.entries.retain(|_, v| v.1 > now);
         if !self.entries.contains_key(key) && self.entries.len() >= 1024 {
             return false;
@@ -262,7 +268,7 @@ impl Limiter {
             .entries
             .entry(key.into())
             .or_insert((0, now + self.window));
-        value.0 = value.0.saturating_add(1);
+        value.0 = value.0.saturating_add(amount);
         value.0 <= self.max
     }
 }
@@ -357,6 +363,18 @@ mod tests {
         assert!(r.allow_at("a", now));
         assert!(!r.allow_at("a", now));
         assert!(r.allow_at("a", now + Duration::from_secs(61)));
+    }
+    #[test]
+    fn text_budget_counts_utf16_units_across_chunks() {
+        let now = Instant::now();
+        let mut budget = Limiter::new(4000, 10);
+        for _ in 0..4 {
+            for units in [128, 128, 128, 128, 128, 128, 128, 104] {
+                assert!(budget.allow_amount_at("text", units, now));
+            }
+        }
+        assert!(!budget.allow_amount_at("text", 1, now));
+        assert!(budget.allow_amount_at("text", 1000, now + Duration::from_secs(11)));
     }
     #[test]
     fn repairing_a_known_device_rotates_only_its_token_and_keeps_permissions() {

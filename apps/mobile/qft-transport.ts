@@ -43,6 +43,7 @@ export type QftCapability = {
   actionTtlMs: number;
   maxCatchup: 16384;
   adapter: "logical-pointer-v1";
+  textChunkUnits?: 128;
 };
 export function supportsQft(value: unknown): value is QftCapability {
   if (!value || typeof value !== "object" || typeof WebAssembly !== "object")
@@ -56,6 +57,7 @@ export function supportsQft(value: unknown): value is QftCapability {
     Number.isInteger(c.actionTtlMs) && c.actionTtlMs >= 200 && c.actionTtlMs <= c.leaseMs &&
     c.maxCatchup === 16384 &&
     c.adapter === "logical-pointer-v1" &&
+    (c.textChunkUnits === undefined || c.textChunkUnits === 128) &&
     typeof c.session === "string" &&
     /^[1-9][0-9]{0,19}$/.test(c.session) &&
     (() => { try { return BigInt(c.session) <= 0xffffffffffffffffn; } catch { return false; } })()
@@ -93,6 +95,10 @@ type ActionJob = {
   stage?: number;
   actionId?: number;
   failure?: string;
+  remainingText?: string;
+  textStarted?: boolean;
+  textProgress?: { confirmed: boolean; grouped: boolean };
+  stopAfterCurrent?: boolean;
 };
 type Job = MotionJob | ActionJob;
 type Socket = Pick<
@@ -101,6 +107,12 @@ type Socket = Pick<
 >;
 const nowUs = () => Math.floor(performance.now() * 1000);
 const sharedEncoder = new TextEncoder();
+function takeTextChunk(text: string): [string, string] {
+  let end = Math.min(128, text.length);
+  if (end < text.length && text.charCodeAt(end - 1) >= 0xd800 && text.charCodeAt(end - 1) <= 0xdbff) end--;
+  if (end < text.length && text[end - 1] === "\r" && text[end] === "\n") end--;
+  return [text.slice(0, end), text.slice(end)];
+}
 
 /** Scheduling/transport glue only. Admission, pacing, retries and outcomes use Rust. */
 export class QftTransport {
@@ -232,6 +244,9 @@ export class QftTransport {
           if ("command" in job) {
             if (job.command.type === "release" || (job.command.type === "buttonstate" && !job.command.down))
               this.queue.push({ at: now, command: { type: "release" }, resolve: job.resolve, reject: job.reject });
+            else if (this.renewing && job.textStarted && job.textProgress?.confirmed
+              && now - job.at < this.capability.actionTtlMs * 1000)
+              this.queue.push({ ...job, at: now });
             else
               job.reject(new Error(t('连接已重新同步，待发送操作已取消，请重试')));
           }
@@ -244,6 +259,7 @@ export class QftTransport {
   }
   motion(motion: Motion, captured = nowUs()) {
     if (!this.initialized || this.stopped || this.cancelling) return;
+    if (this.textTransferActive()) return;
     if (
       ![motion.dx, motion.dy, motion.scroll].every(
         (v) => Number.isSafeInteger(v) && Math.abs(v) <= 16384,
@@ -275,6 +291,11 @@ export class QftTransport {
   send(command: Command): Promise<void> {
     if (!this.initialized || this.stopped || this.cancelling)
       return Promise.reject(new Error(t('传输尚未就绪')));
+    if (this.textTransferActive()) {
+      if (command.type === "release") {
+        this.clearUnsent();
+      } else return Promise.reject(new Error(t('正在发送文字，请稍候')));
+    }
     if (command.type === "release") this.rejectQueued(t('操作已取消'));
     if (
       command.type === "motion" ||
@@ -294,8 +315,21 @@ export class QftTransport {
     }
     if (this.queue.length >= 48)
       return Promise.reject(new Error(t('操作队列已满')));
+    let remainingText: string | undefined;
+    if (command.type === "text") {
+      if (!command.text.length || command.text.length > 1000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(command.text))
+        return Promise.reject(new Error(t('输入超出允许范围')));
+      const [text, rest] = this.capability.textChunkUnits === 128
+        ? takeTextChunk(command.text) : [command.text, ""];
+      command = { type: "text", text };
+      remainingText = rest;
+    }
     return new Promise<void>((resolve, reject) => {
-      this.queue.push({ command, at: nowUs(), resolve, reject });
+      const progress = { confirmed: false, grouped: !!remainingText };
+      this.queue.push({ command, remainingText, at: nowUs(), resolve,
+        reject: error => reject(progress.confirmed
+          ? new Error(t('部分文字已发送，请勿直接重发全文') + "\n" + error.message) : error),
+        textProgress: progress });
       this.tick();
     });
   }
@@ -306,7 +340,12 @@ export class QftTransport {
     this.kernel.qft_cancel(nowUs());
     this.tick();
   }
+  private textTransferActive() {
+    return (this.action?.textProgress?.grouped && !this.action.stopAfterCurrent)
+      || this.queue.some(job => "command" in job && job.textProgress?.grouped);
+  }
   clearUnsent() {
+    if (this.action?.remainingText) this.action.stopAfterCurrent = true;
     this.rejectQueued(t('待发送输入已取消'));
   }
   private rejectQueued(message: string) {
@@ -345,7 +384,18 @@ export class QftTransport {
     if (outcome && this.action) {
       const action = this.action;
       this.action = undefined;
-      if (outcome === 1) action.resolve();
+      if (outcome === 1 && action.stopAfterCurrent) {
+        if (action.textProgress) action.textProgress.confirmed = true;
+        action.reject(new Error(t('待发送输入已取消')));
+      }
+      else if (outcome === 1 && action.remainingText) {
+        if (action.textProgress) action.textProgress.confirmed = true;
+        const [text, rest] = takeTextChunk(action.remainingText);
+        this.queue.unshift({ command: { type: "text", text }, remainingText: rest,
+          textStarted: true, textProgress: action.textProgress, at: now,
+          resolve: action.resolve, reject: action.reject });
+      }
+      else if (outcome === 1) action.resolve();
       else
         action.reject(
           new Error(
@@ -402,8 +452,17 @@ export class QftTransport {
           }
           this.queue.shift();
         } else {
-          if (job.command.type === "text") {
-            // Mirror the desktop's four text submissions per ten-second window.
+          if (job.textStarted && now >= this.kernel.qft_metric(0) - 3_000_000) {
+            const code = this.kernel.qft_renew(now);
+            if (code === 0) this.renewing = true;
+            else if (code !== -1) {
+              this.abort(t('租约无法续期'));
+              return;
+            }
+            break;
+          }
+          if (job.command.type === "text" && !job.textStarted) {
+            // Count logical submissions rather than transport chunks.
             this.textSentAt = this.textSentAt.filter(at => now - at < 10_000_000);
             if (this.textSentAt.length >= 4) {
               this.queue.splice(0, prefix ? 2 : 1);
@@ -442,7 +501,7 @@ export class QftTransport {
           this.queue.splice(0, prefix ? 2 : 1);
           try {
             this.socket.send(staged);
-            if (job.command.type === "text") this.textSentAt.push(now);
+            if (job.command.type === "text" && !job.textStarted) this.textSentAt.push(now);
           } catch {
             this.abort(t('连接中断，操作未发送'));
             return;
